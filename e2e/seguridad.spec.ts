@@ -10,7 +10,7 @@ test.describe('aplicación servida con la configuración de producción', () => 
 
     // Sin sesión la portada lleva al login (la API responde 404 en este contenedor).
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Repuestos' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible();
     await expect(page).toHaveTitle('Ingresar · Repuestos');
     expect(errores.filter((e) => !e.includes('404'))).toEqual([]);
   });
@@ -47,11 +47,10 @@ test.describe('aplicación servida con la configuración de producción', () => 
     expect(activo).toContain('ngsw-worker.js');
   });
 
-  test('es usable con teclado: el primer Tab lleva al enlace para saltar al contenido', async ({
-    page,
-  }) => {
+  test('es usable con teclado: el primer Tab lleva al campo de usuario', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused();
+    await expect(page.getByLabel('Usuario')).toBeFocused();
   });
 });
