@@ -393,6 +393,12 @@ describe('CatalogoCentros', () => {
 });
 
 describe('Presupuesto', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-15T17:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('carga montos, suma totales y guarda solo lo ingresado', async () => {
     const api = configurar();
     const { html, estable, boton } = await crear(Presupuesto);
