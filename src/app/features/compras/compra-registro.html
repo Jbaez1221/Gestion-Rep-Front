@@ -434,19 +434,38 @@
   </form>
 
   @if (creandoArticulo()) {
-    <div
-      class="fixed inset-0 z-20 overflow-y-auto bg-black/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Nuevo artículo"
-    >
-      <div class="mx-auto max-w-5xl space-y-2 rounded-lg bg-superficie-2 p-4">
-        <div class="flex justify-end">
-          <button type="button" class="btn-enlace" (click)="creandoArticulo.set(false)">
-            Cerrar
+    <div class="fixed inset-0 z-50 overflow-y-auto p-2 sm:p-4">
+      <div
+        class="fixed inset-0 bg-black/50"
+        aria-hidden="true"
+        (click)="creandoArticulo.set(false)"
+      ></div>
+      <div
+        class="relative mx-auto max-w-5xl rounded-xl border border-borde bg-superficie-2 shadow-xl"
+        role="dialog"
+        tabindex="-1"
+        (keydown.escape)="creandoArticulo.set(false)"
+        aria-modal="true"
+        aria-labelledby="nuevo-articulo-titulo"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+      >
+        <div
+          class="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-t-xl border-b border-borde bg-superficie-2 px-4 py-2"
+        >
+          <h2 id="nuevo-articulo-titulo" class="font-semibold text-texto">Nuevo artículo</h2>
+          <button
+            type="button"
+            class="btn-fantasma px-2"
+            aria-label="Cerrar sin crear el artículo"
+            (click)="creandoArticulo.set(false)"
+          >
+            <app-icono nombre="cerrar" />
           </button>
         </div>
-        <app-articulo-detalle [enDialogo]="true" (creado)="articuloCreado($event)" />
+        <div class="p-4">
+          <app-articulo-detalle [enDialogo]="true" (creado)="articuloCreado($event)" />
+        </div>
       </div>
     </div>
   }
