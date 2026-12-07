@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { API } from '../../core/http/api';
 import { aParametros } from '../../core/http/parametros';
 import {
+  ResultadoCarga,
   AlmacenOpcion,
   EnvioTraslado,
   EstadoTraslado,
@@ -61,6 +62,8 @@ export function urlExcel(
   const params = aParametros(filtros).toString();
   return `${BASE}/${recurso}/excel${params ? '?' + params : ''}`;
 }
+
+export const URL_PLANTILLA_SALDOS = `${API}/inventario/saldos-iniciales/plantilla`;
 
 @Injectable({ providedIn: 'root' })
 export class InventarioApi {
@@ -233,5 +236,14 @@ export class InventarioApi {
 
   anularTraslado(id: string): Observable<Traslado> {
     return this.http.post<Traslado>(`${BASE}/traslados/${id}/anular`, {});
+  }
+
+  /** Stock inicial por almacén desde Excel; con aplicar=false solo valida. */
+  importarSaldos(archivo: File, fecha: string, aplicar: boolean): Observable<ResultadoCarga> {
+    const datos = new FormData();
+    datos.append('archivo', archivo, archivo.name);
+    return this.http.post<ResultadoCarga>(`${API}/inventario/saldos-iniciales`, datos, {
+      params: aParametros({ fecha, aplicar }),
+    });
   }
 }

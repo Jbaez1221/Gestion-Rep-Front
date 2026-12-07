@@ -153,94 +153,96 @@
     <fieldset formArrayName="lineas" class="space-y-2">
       <legend class="font-semibold">Artículos</legend>
       @if (formulario.controls.lineas.length > 0) {
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Artículo</th>
-              @if (esRevalorizacion()) {
-                <th scope="col" class="text-right">Nuevo costo unitario (S/)</th>
-              } @else {
-                <th scope="col" class="text-right">Cantidad</th>
-              }
-              @if (esEntrada()) {
-                <th scope="col" class="text-right">Costo unitario (S/)</th>
-              }
-              <th scope="col"><span class="sr-only">Quitar</span></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-borde">
-            @for (l of formulario.controls.lineas.controls; track l; let i = $index) {
-              <tr [formGroupName]="i">
-                <td>
-                  <span class="font-mono">{{ l.controls.codigo.value }}</span> ·
-                  {{ l.controls.descripcion.value }}
-                  @if (!esRevalorizacion()) {
-                    <app-detalle-stock
-                      class="mt-1 block"
-                      [grupo]="l"
-                      [control]="l.controls.control.value"
-                      [entrada]="esEntrada()"
-                      [codigo]="l.controls.codigo.value"
-                      [prefijo]="'f-' + i"
-                    />
-                  }
-                </td>
+        <div class="tabla-contenedor">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col">Artículo</th>
                 @if (esRevalorizacion()) {
-                  <td class="w-44">
-                    <label [for]="'f-nuevo-' + i" class="sr-only"
-                      >Nuevo costo de {{ l.controls.codigo.value }}</label
-                    >
-                    <input
-                      [id]="'f-nuevo-' + i"
-                      type="number"
-                      min="0"
-                      step="0.000001"
-                      class="campo text-right"
-                      formControlName="costoUnitario"
-                    />
-                  </td>
+                  <th scope="col" class="text-right">Nuevo costo unitario (S/)</th>
                 } @else {
-                  <td class="w-40">
-                    <label [for]="'f-cant-' + i" class="sr-only"
-                      >Cantidad de {{ l.controls.codigo.value }}</label
-                    >
-                    <input
-                      [id]="'f-cant-' + i"
-                      type="number"
-                      min="0.0001"
-                      step="0.0001"
-                      class="campo text-right"
-                      formControlName="cantidad"
-                    />
-                  </td>
+                  <th scope="col" class="text-right">Cantidad</th>
                 }
                 @if (esEntrada()) {
-                  <td class="w-44">
-                    <label [for]="'f-costo-' + i" class="sr-only"
-                      >Costo unitario de {{ l.controls.codigo.value }}</label
-                    >
-                    <input
-                      [id]="'f-costo-' + i"
-                      type="number"
-                      min="0"
-                      step="0.000001"
-                      class="campo text-right"
-                      formControlName="costoUnitario"
-                      [placeholder]="
-                        formulario.controls.tipo.value === 'SALDO_INICIAL'
-                          ? 'Obligatorio'
-                          : 'Promedio actual'
-                      "
-                    />
-                  </td>
+                  <th scope="col" class="text-right">Costo unitario (S/)</th>
                 }
-                <td class="text-right">
-                  <button type="button" class="btn-enlace" (click)="quitar(i)">Quitar</button>
-                </td>
+                <th scope="col"><span class="sr-only">Quitar</span></th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody class="divide-y divide-borde">
+              @for (l of formulario.controls.lineas.controls; track l; let i = $index) {
+                <tr [formGroupName]="i">
+                  <td>
+                    <span class="font-mono">{{ l.controls.codigo.value }}</span> ·
+                    {{ l.controls.descripcion.value }}
+                    @if (!esRevalorizacion()) {
+                      <app-detalle-stock
+                        class="mt-1 block"
+                        [grupo]="l"
+                        [control]="l.controls.control.value"
+                        [entrada]="esEntrada()"
+                        [codigo]="l.controls.codigo.value"
+                        [prefijo]="'f-' + i"
+                      />
+                    }
+                  </td>
+                  @if (esRevalorizacion()) {
+                    <td class="w-44">
+                      <label [for]="'f-nuevo-' + i" class="sr-only"
+                        >Nuevo costo de {{ l.controls.codigo.value }}</label
+                      >
+                      <input
+                        [id]="'f-nuevo-' + i"
+                        type="number"
+                        min="0"
+                        step="0.000001"
+                        class="campo text-right"
+                        formControlName="costoUnitario"
+                      />
+                    </td>
+                  } @else {
+                    <td class="w-40">
+                      <label [for]="'f-cant-' + i" class="sr-only"
+                        >Cantidad de {{ l.controls.codigo.value }}</label
+                      >
+                      <input
+                        [id]="'f-cant-' + i"
+                        type="number"
+                        min="0.0001"
+                        step="0.0001"
+                        class="campo text-right"
+                        formControlName="cantidad"
+                      />
+                    </td>
+                  }
+                  @if (esEntrada()) {
+                    <td class="w-44">
+                      <label [for]="'f-costo-' + i" class="sr-only"
+                        >Costo unitario de {{ l.controls.codigo.value }}</label
+                      >
+                      <input
+                        [id]="'f-costo-' + i"
+                        type="number"
+                        min="0"
+                        step="0.000001"
+                        class="campo text-right"
+                        formControlName="costoUnitario"
+                        [placeholder]="
+                          formulario.controls.tipo.value === 'SALDO_INICIAL'
+                            ? 'Obligatorio'
+                            : 'Promedio actual'
+                        "
+                      />
+                    </td>
+                  }
+                  <td class="text-right">
+                    <button type="button" class="btn-enlace" (click)="quitar(i)">Quitar</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
       <app-buscador-articulo
         etiqueta="Agregar artículo"
@@ -274,7 +276,7 @@
           }
         </h2>
         <p class="text-sm text-texto-2">
-          {{ d.fecha }} · {{ d.almacen.codigo }} · {{ d.glosa }}
+          {{ d.fecha | date: 'dd/MM/yyyy' }} · {{ d.almacen.codigo }} · {{ d.glosa }}
           @if (d.referencia) {
             · {{ d.referencia }}
           }
@@ -288,7 +290,7 @@
         <button type="button" class="btn-secundario" (click)="detalle.set(null)">Cerrar</button>
       </div>
     </div>
-    <div class="overflow-x-auto">
+    <div class="tabla-contenedor">
       <table class="tabla">
         <thead>
           <tr>
@@ -339,7 +341,7 @@
   </section>
 }
 
-<div class="tarjeta overflow-x-auto p-0 sm:p-0">
+<div class="tarjeta tabla-contenedor p-0 sm:p-0">
   <table class="tabla">
     <thead>
       <tr>
@@ -360,7 +362,7 @@
               {{ m.numero }}
             </button>
           </td>
-          <td class="whitespace-nowrap">{{ m.fecha }}</td>
+          <td class="whitespace-nowrap">{{ m.fecha | date: 'dd/MM/yyyy' }}</td>
           <td>
             {{ tipos[m.tipo] }}
             <span class="block text-xs text-texto-suave">

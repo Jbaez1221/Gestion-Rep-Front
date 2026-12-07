@@ -27,7 +27,10 @@ import { ReportesApi } from './reportes.api';
   imports: [ReactiveFormsModule, RouterLink, DecimalPipe, ErrorApi],
   template: `
     <section class="space-y-4">
-      <nav class="flex gap-1 border-b border-borde" aria-label="Reportes">
+      <nav
+        class="relative flex max-w-full gap-1 overflow-x-auto border-b border-borde"
+        aria-label="Reportes"
+      >
         <a routerLink="/reportes/ventas" class="pestana">Ventas</a>
         <a
           routerLink="/reportes/comisiones"
@@ -57,7 +60,7 @@ import { ReportesApi } from './reportes.api';
       </form>
       <app-error-api [problema]="error()" />
       @if (reporte(); as r) {
-        <div class="tarjeta overflow-x-auto p-0 sm:p-0">
+        <div class="tarjeta tabla-contenedor p-0 sm:p-0">
           <table class="tabla">
             <thead>
               <tr>

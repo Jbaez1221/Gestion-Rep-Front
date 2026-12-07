@@ -217,7 +217,9 @@ function configurar(permisos = ['facturacion:read']) {
       (id: string, tipo: string) => `/api/v1/facturacion/guias/${id}/archivos/${tipo}`,
     ),
     urlArchivo: vi.fn(
-      (id: string, tipo: string) => `/api/v1/facturacion/comprobantes/${id}/archivos/${tipo}`,
+      (id: string, tipo: string, formato = 'A4') =>
+        `/api/v1/facturacion/comprobantes/${id}/archivos/${tipo}` +
+        (tipo === 'PDF' ? `?formato=${formato}` : ''),
     ),
   };
   TestBed.configureTestingModule({
@@ -278,6 +280,12 @@ describe('FacturacionApi (contrato)', () => {
     api.enviar('cv1').subscribe();
     espera('POST', '/api/v1/facturacion/comprobantes/cv1/enviar');
     expect(api.urlArchivo('cv1', 'CDR')).toBe('/api/v1/facturacion/comprobantes/cv1/archivos/CDR');
+    expect(api.urlArchivo('cv1', 'PDF')).toBe(
+      '/api/v1/facturacion/comprobantes/cv1/archivos/PDF?formato=A4',
+    );
+    expect(api.urlArchivo('cv1', 'PDF', 'TICKET_80')).toBe(
+      '/api/v1/facturacion/comprobantes/cv1/archivos/PDF?formato=TICKET_80',
+    );
     api.guiaDeVenta('cv1', {} as never).subscribe();
     espera('POST', '/api/v1/facturacion/comprobantes/cv1/guia');
     api.notaDebito('cv1', {} as never).subscribe();
@@ -327,9 +335,15 @@ describe('Comprobantes', () => {
     expect(html.textContent).toContain('Cuota 1: S/ 46.20');
     expect(html.textContent).toContain('FC01-00000001');
     expect([...html.querySelectorAll('a[download]')].map((a) => a.getAttribute('href'))).toEqual([
-      '/api/v1/facturacion/comprobantes/cv1/archivos/PDF',
       '/api/v1/facturacion/comprobantes/cv1/archivos/XML',
       '/api/v1/facturacion/comprobantes/cv1/archivos/CDR',
+    ]);
+    // El PDF se abre en otra pestaña para imprimirlo, en ticket o en A4.
+    expect(
+      [...html.querySelectorAll('a[target=_blank]')].map((a) => a.getAttribute('href')),
+    ).toEqual([
+      '/api/v1/facturacion/comprobantes/cv1/archivos/PDF?formato=TICKET_80',
+      '/api/v1/facturacion/comprobantes/cv1/archivos/PDF?formato=A4',
     ]);
   });
 
@@ -356,7 +370,7 @@ describe('Comprobantes', () => {
     expect(anulada.html.textContent).toContain('Anulado (baja SUNAT)');
     expect(anulada.html.textContent).toContain('Comunicación de baja:');
     expect(anulada.html.textContent).toContain('Error en el RUC');
-    expect(anulada.html.querySelectorAll('a[download]')).toHaveLength(3);
+    expect(anulada.html.querySelectorAll('a[download]')).toHaveLength(2);
 
     api.comprobante.mockReturnValue(
       of({
@@ -389,7 +403,6 @@ describe('Comprobantes', () => {
     expect(html.textContent).toContain('Modifica a');
     expect(html.textContent).toContain('Devolución por ítem: No corresponde');
     expect([...html.querySelectorAll('a[download]')].map((a) => a.textContent?.trim())).toEqual([
-      'PDF',
       'XML',
     ]);
   });
@@ -669,7 +682,8 @@ describe('Guías de remisión', () => {
       ?.click();
     await estable();
     expect(api.enviarGuia).toHaveBeenCalledWith('g1');
-    expect(html.querySelectorAll('a[download]').length).toBe(3);
+    expect(html.querySelectorAll('a[download]').length).toBe(2);
+    expect(html.querySelector('a[target=_blank]')?.textContent?.trim()).toBe('PDF');
   });
 
   it('muestra el transporte público, el vehículo M1/L y los errores', async () => {
@@ -699,7 +713,7 @@ describe('Guías de remisión', () => {
     expect(publico.html.textContent).toContain('establecimiento 0000');
     expect(publico.html.textContent).toContain('TR-000001');
     expect(publico.html.textContent).toContain('2 intentos');
-    expect(publico.html.querySelectorAll('a[download]').length).toBe(2);
+    expect(publico.html.querySelectorAll('a[download]').length).toBe(1);
     api.guia.mockReturnValue(
       of({ ...GUIA, vehiculoM1L: true, vehiculoPlaca: null, intentos: 1, ultimoError: 'x' }),
     );

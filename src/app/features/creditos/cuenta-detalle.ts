@@ -36,11 +36,16 @@ import { CreditosApi } from './creditos.api';
           </div>
           <div>
             <p class="etiqueta">Comprobante</p>
-            <a
-              [routerLink]="['/facturacion/comprobante', c.comprobanteId]"
-              class="font-mono text-texto-acento hover:underline"
-              >{{ c.comprobante }}</a
-            >
+            @if (c.comprobanteId) {
+              <a
+                [routerLink]="['/facturacion/comprobante', c.comprobanteId]"
+                class="font-mono text-texto-acento hover:underline"
+                >{{ c.comprobante }}</a
+              >
+            } @else {
+              <p class="font-mono">{{ c.comprobante }}</p>
+              <p class="text-xs text-texto-suave">Del sistema anterior</p>
+            }
           </div>
           <div>
             <p class="etiqueta">Emisión · vencimiento</p>

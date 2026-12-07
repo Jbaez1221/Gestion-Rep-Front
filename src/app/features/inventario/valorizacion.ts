@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -10,7 +10,7 @@ import { InventarioApi } from './inventario.api';
 
 @Component({
   selector: 'app-valorizacion',
-  imports: [DecimalPipe, ErrorApi],
+  imports: [DatePipe, DecimalPipe, ErrorApi],
   template: `
     <div class="flex flex-wrap items-end gap-3">
       <div>
@@ -26,11 +26,11 @@ import { InventarioApi } from './inventario.api';
     <app-error-api [problema]="error()" />
     @if (datos(); as d) {
       <p class="tarjeta text-lg">
-        Valor del inventario al {{ d.fecha }}:
+        Valor del inventario al {{ d.fecha | date: 'dd/MM/yyyy' }}:
         <strong>S/ {{ d.total | number: '1.2-2' }}</strong>
       </p>
       <div class="grid gap-4 lg:grid-cols-2">
-        <section class="tarjeta overflow-x-auto p-0 sm:p-0" aria-label="Por almacén">
+        <section class="tarjeta tabla-contenedor p-0 sm:p-0" aria-label="Por almacén">
           <table class="tabla">
             <caption class="px-3 py-2 text-left font-semibold">
               Por almacén
@@ -57,7 +57,7 @@ import { InventarioApi } from './inventario.api';
             </tbody>
           </table>
         </section>
-        <section class="tarjeta overflow-x-auto p-0 sm:p-0" aria-label="Por tipo de existencia">
+        <section class="tarjeta tabla-contenedor p-0 sm:p-0" aria-label="Por tipo de existencia">
           <table class="tabla">
             <caption class="px-3 py-2 text-left font-semibold">
               Por tipo de existencia (tabla 5)

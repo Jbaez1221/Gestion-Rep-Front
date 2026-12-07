@@ -24,9 +24,12 @@ export class NotificacionesService {
     this.lista.update((l) => l.filter((n) => n.id !== id));
   }
 
+  /** Los avisos de éxito se van solos; un error queda hasta que el usuario lo cierra, para que lo lea. */
   private agregar(tipo: Notificacion['tipo'], mensaje: string): void {
     const id = this.siguienteId++;
     this.lista.update((l) => [...l, { id, tipo, mensaje }]);
-    setTimeout(() => this.cerrar(id), 6000);
+    if (tipo === 'exito') {
+      setTimeout(() => this.cerrar(id), 6000);
+    }
   }
 }

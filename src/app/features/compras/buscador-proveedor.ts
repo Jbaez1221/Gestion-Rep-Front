@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   inject,
   input,
@@ -28,7 +29,7 @@ let siguienteId = 0;
         placeholder="Nombre o RUC"
         [value]="texto()"
         (input)="escribir($event)"
-        (keydown.escape)="resultados.set([])"
+        (keydown.escape)="cerrar()"
         (keydown.enter)="$event.preventDefault(); elegirPrimero()"
       />
       @if (resultados().length > 0) {
@@ -52,15 +53,19 @@ let siguienteId = 0;
           }
         </ul>
       }
-      @if (sinResultados()) {
+      @if (buscando() && resultados().length === 0) {
+        <p class="mt-1 text-xs text-texto-suave" role="status">Buscando…</p>
+      } @else if (sinResultados()) {
         <p class="mt-1 text-xs text-texto-suave">No hay proveedores con ese nombre o RUC.</p>
       }
     </div>
   `,
+  host: { '(document:pointerdown)': 'tocarFuera($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuscadorProveedor implements OnDestroy {
   private readonly api = inject(SociosApi);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly etiqueta = input('Proveedor');
   readonly elegido = output<SocioListado>();
 
@@ -68,6 +73,7 @@ export class BuscadorProveedor implements OnDestroy {
   protected readonly texto = signal('');
   protected readonly resultados = signal<SocioListado[]>([]);
   protected readonly sinResultados = signal(false);
+  protected readonly buscando = signal(false);
   private espera: ReturnType<typeof setTimeout> | undefined;
 
   protected escribir(evento: Event): void {
@@ -75,14 +81,14 @@ export class BuscadorProveedor implements OnDestroy {
     this.texto.set(texto);
     clearTimeout(this.espera);
     if (texto.trim().length < 2) {
-      this.resultados.set([]);
-      this.sinResultados.set(false);
+      this.cerrar();
       return;
     }
     this.espera = setTimeout(() => void this.buscar(texto), 250);
   }
 
   private async buscar(texto: string): Promise<void> {
+    this.buscando.set(true);
     try {
       const pagina = await firstValueFrom(
         this.api.listar({ texto, rol: 'PROVEEDOR', activo: true, pagina: 0 }),
@@ -91,6 +97,8 @@ export class BuscadorProveedor implements OnDestroy {
       this.sinResultados.set(this.resultados().length === 0);
     } catch {
       this.resultados.set([]);
+    } finally {
+      this.buscando.set(false);
     }
   }
 
@@ -102,8 +110,16 @@ export class BuscadorProveedor implements OnDestroy {
   protected elegir(s: SocioListado): void {
     this.elegido.emit(s);
     this.texto.set('');
+    this.cerrar();
+  }
+
+  protected cerrar(): void {
     this.resultados.set([]);
     this.sinResultados.set(false);
+  }
+
+  protected tocarFuera(evento: Event): void {
+    if (!this.host.nativeElement.contains(evento.target as Node)) this.cerrar();
   }
 
   ngOnDestroy(): void {

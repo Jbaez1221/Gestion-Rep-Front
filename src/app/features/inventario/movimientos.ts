@@ -1,4 +1,4 @@
-import { DecimalPipe, KeyValuePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, KeyValuePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,6 +39,7 @@ type Modo = 'lista' | 'movimiento' | 'transferencia' | 'revalorizacion';
 @Component({
   selector: 'app-movimientos',
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     DecimalPipe,
     KeyValuePipe,

@@ -148,6 +148,16 @@
     @apply text-texto-suave;
   }
 
+  /* Sin esto, un fieldset no se encoge por debajo de su contenido y desborda en pantallas angostas. */
+  fieldset {
+    min-inline-size: 0;
+  }
+
+  /* Lo ancho se desplaza dentro de su contenedor, nunca la página entera de lado. */
+  body {
+    overflow-x: clip;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -187,13 +197,21 @@
   @apply mt-1 text-xs text-peligro-texto;
 }
 @utility tarjeta {
-  @apply rounded-xl border border-borde bg-superficie p-4 shadow-xs sm:p-5;
+  @apply min-w-0 rounded-xl border border-borde bg-superficie p-4 shadow-xs sm:p-5;
 }
 @utility titulo-pagina {
   @apply text-xl font-semibold tracking-tight text-texto sm:text-2xl;
 }
 @utility subtitulo {
   @apply text-sm text-texto-suave;
+}
+/* Envuelve una tabla para que se desplace de lado en tablet y celular sin ensanchar la página. */
+@utility tabla-contenedor {
+  @apply relative max-w-full overflow-x-auto;
+}
+/* Botón de solo ícono (cerrar, menú, quitar fila). */
+@utility btn-icono {
+  @apply inline-grid min-h-9 min-w-9 place-items-center rounded-md text-texto-2 transition-colors hover:bg-superficie-2 hover:text-texto disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility tabla {
   @apply min-w-full divide-y divide-borde text-left text-sm;
@@ -247,7 +265,7 @@
   @apply flex flex-wrap items-end gap-3 rounded-xl border border-borde bg-superficie p-3 shadow-xs sm:p-4 [&_.btn-enlace]:min-h-9;
 }
 @utility pestana {
-  @apply -mb-px inline-flex min-h-9 items-center border-b-2 border-transparent px-3 py-2 text-sm font-medium text-texto-suave hover:text-texto;
+  @apply -mb-px inline-flex min-h-9 shrink-0 items-center border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap text-texto-suave hover:text-texto;
 }
 
 @layer components {
@@ -300,6 +318,23 @@
   }
   .btn-enlace {
     min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  .btn-icono {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  /* La etiqueta de una casilla es su área de toque. */
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 2.75rem;
+  }
+  /* Códigos y números que abren el detalle desde una tabla. */
+  .tabla td a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: -0.5rem;
   }
   .tabla td,
   .tabla th {

@@ -99,7 +99,7 @@ interface GrupoEditable {
               >
             }
           </div>
-          <div class="overflow-x-auto">
+          <div class="tabla-contenedor">
             <table class="tabla">
               <thead>
                 <tr>

@@ -97,7 +97,7 @@ export const SIMBOLO: Record<string, string> = { PEN: 'S/', USD: 'US$' };
         <a class="btn-enlace" [href]="excel()" download>Exportar Excel</a>
       </form>
       <app-error-api [problema]="error()" />
-      <div class="tarjeta overflow-x-auto p-0 sm:p-0">
+      <div class="tarjeta tabla-contenedor p-0 sm:p-0">
         <table class="tabla">
           <thead>
             <tr>

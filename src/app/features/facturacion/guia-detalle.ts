@@ -48,7 +48,11 @@ import { FacturacionApi } from './facturacion.api';
             <p class="flex flex-wrap gap-2">
               @if (enFacturador()) {
                 @for (a of archivos(); track a) {
-                  <a class="btn-secundario" [href]="url(a)" download>{{ a }}</a>
+                  @if (a === 'PDF') {
+                    <a class="btn-secundario" [href]="url(a)" target="_blank" rel="noopener">PDF</a>
+                  } @else {
+                    <a class="btn-secundario" [href]="url(a)" download>{{ a }}</a>
+                  }
                 }
               }
               @if (puedeEnviar()) {
@@ -163,7 +167,7 @@ import { FacturacionApi } from './facturacion.api';
             }
           </div>
         </section>
-        <div class="tarjeta overflow-x-auto p-0 sm:p-0">
+        <div class="tarjeta tabla-contenedor p-0 sm:p-0">
           <table class="tabla">
             <thead>
               <tr>

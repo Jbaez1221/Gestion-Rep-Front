@@ -113,7 +113,7 @@
           }
         </h2>
         <p class="text-sm text-texto-2">
-          {{ c.fecha }} · {{ c.glosa }} · abierto por {{ c.creadoPor ?? '—' }}
+          {{ c.fecha | date: 'dd/MM/yyyy' }} · {{ c.glosa }} · abierto por {{ c.creadoPor ?? '—' }}
           @if (c.aplicadoPor) {
             · aplicado por {{ c.aplicadoPor }}
           }
@@ -121,7 +121,7 @@
       </div>
       <button type="button" class="btn-secundario" (click)="conteo.set(null)">Cerrar</button>
     </div>
-    <div class="overflow-x-auto">
+    <div class="tabla-contenedor">
       <table class="tabla">
         <thead>
           <tr>
@@ -209,7 +209,7 @@
   </section>
 }
 
-<div class="tarjeta overflow-x-auto p-0 sm:p-0">
+<div class="tarjeta tabla-contenedor p-0 sm:p-0">
   <table class="tabla">
     <thead>
       <tr>
@@ -229,7 +229,7 @@
               {{ c.numero }}
             </button>
           </td>
-          <td class="whitespace-nowrap">{{ c.fecha }}</td>
+          <td class="whitespace-nowrap">{{ c.fecha | date: 'dd/MM/yyyy' }}</td>
           <td>{{ c.almacen.codigo }}</td>
           <td>{{ c.glosa }}</td>
           <td class="text-right">{{ c.contadas }} / {{ c.lineas }}</td>

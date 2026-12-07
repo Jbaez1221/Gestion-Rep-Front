@@ -2,10 +2,12 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnInit,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,18 +20,24 @@ import { Problema, aProblema } from '../../core/http/problema';
 import {
   Caja,
   Cobro,
+  DevolucionCaja,
+  FormatoImpreso,
   MedioPago,
   PedidoPendiente,
   SesionCaja,
   TipoMovimientoCaja,
 } from '../../core/modelos/api.modelos';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
+import { DialogosService } from '../../shared/ui/dialogos';
 import { ErrorApi } from '../../shared/ui/error-api';
+import { Icono } from '../../shared/ui/icono';
+import { FacturacionApi } from '../facturacion/facturacion.api';
 import { AbonoCajaPanel } from './abono-caja';
 import { CajaApi } from './caja.api';
 import { DevolucionCajaPanel } from './devolucion-caja';
+import { EnvioUnico } from './envio-unico';
 import { PagoProveedorCajaPanel } from './pago-proveedor-caja';
-import { NOMBRE_MEDIO, centimos, porCobrar } from './medios';
+import { NOMBRE_MEDIO, centimos, porCobrar, soles } from './medios';
 
 export { NOMBRE_MEDIO } from './medios';
 
@@ -44,6 +52,7 @@ type Seccion = 'pedidos' | 'abonos' | 'devoluciones' | 'proveedores';
     DatePipe,
     DecimalPipe,
     ErrorApi,
+    Icono,
     AbonoCajaPanel,
     DevolucionCajaPanel,
     PagoProveedorCajaPanel,
@@ -56,6 +65,8 @@ export class CajaOperar implements OnInit {
   private readonly avisos = inject(NotificacionesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly permisos = inject(SesionService);
+  private readonly dialogos = inject(DialogosService);
+  private readonly facturacion = inject(FacturacionApi);
   protected readonly medios = NOMBRE_MEDIO;
   protected readonly listaMedios = Object.keys(NOMBRE_MEDIO) as MedioPago[];
 
@@ -65,9 +76,19 @@ export class CajaOperar implements OnInit {
   protected readonly pendientes = signal<PedidoPendiente[]>([]);
   protected readonly cobrando = signal<PedidoPendiente | null>(null);
   protected readonly ultimoCobro = signal<Cobro | null>(null);
+  protected readonly ultimoCierre = signal<SesionCaja | null>(null);
+  protected readonly ultimaDevolucion = signal<DevolucionCaja | null>(null);
   protected readonly error = signal<Problema | null>(null);
   protected readonly seccion = signal<Seccion>('pedidos');
   protected readonly autorizarCredito = signal(false);
+  /** Formato de la impresora de esta caja (ticket o A4). */
+  protected readonly formatoCaja = computed<FormatoImpreso>(
+    () => this.sesion()?.formatoImpresion ?? 'TICKET_80',
+  );
+  private readonly botonImprimir = viewChild<ElementRef<HTMLAnchorElement>>('imprimir');
+  protected readonly envioCobro = new EnvioUnico();
+  protected readonly envioMovimiento = new EnvioUnico();
+  protected readonly envioCierre = new EnvioUnico();
   protected readonly puedeAutorizar = computed(() =>
     this.permisos.tiene(PERMISOS.creditosAutorizar),
   );
@@ -161,6 +182,10 @@ export class CajaOperar implements OnInit {
         this.pendientes.set(await firstValueFrom(this.api.pendientes(actual.id)));
       } else {
         this.cajas.set(await firstValueFrom(this.api.cajas()));
+        const libres = this.cajasLibres();
+        if (libres.length === 1 && !this.apertura.controls.cajaId.value) {
+          this.apertura.controls.cajaId.setValue(libres[0].id);
+        }
       }
     } catch (e) {
       this.error.set(aProblema(e));
@@ -179,10 +204,19 @@ export class CajaOperar implements OnInit {
       this.error.set(null);
       await firstValueFrom(this.api.abrir(v.cajaId, Number(v.monto)));
       this.avisos.exito('Caja abierta.');
+      this.ultimoCierre.set(null);
       await this.cargar();
     } catch (e) {
       this.error.set(aProblema(e));
     }
+  }
+
+  protected urlImpresion(comprobanteId: string, formato: FormatoImpreso): string {
+    return this.facturacion.urlArchivo(comprobanteId, 'PDF', formato);
+  }
+
+  protected urlArqueo(s: SesionCaja, formato: FormatoImpreso): string {
+    return this.api.urlArqueo(s.id, formato);
   }
 
   protected creditoDe(c: Cobro): number {
@@ -193,9 +227,17 @@ export class CajaOperar implements OnInit {
     await this.cargar();
   }
 
+  protected async devuelto(d: DevolucionCaja): Promise<void> {
+    this.ultimoCobro.set(null);
+    this.ultimaDevolucion.set(d);
+    await this.cargar();
+  }
+
   protected empezarCobro(p: PedidoPendiente): void {
     this.cobrando.set(p);
+    this.envioCobro.reiniciar();
     this.ultimoCobro.set(null);
+    this.ultimaDevolucion.set(null);
     this.autorizarCredito.set(false);
     this.pagos.clear();
     this.pagos.push(this.nuevoPago('EFECTIVO', p.total));
@@ -224,22 +266,21 @@ export class CajaOperar implements OnInit {
     }
     try {
       this.error.set(null);
-      const cobro = await firstValueFrom(
-        this.api.cobrar(
-          s.id,
-          p.id,
-          this.pagos.getRawValue().map((x) => ({
-            medio: x.medio,
-            monto: Number(x.monto),
-            referencia: porCobrar(x.medio) ? null : x.referencia || null,
-          })),
-          this.autorizarCredito(),
-        ),
+      const pagos = this.pagos.getRawValue().map((x) => ({
+        medio: x.medio,
+        monto: Number(x.monto),
+        referencia: porCobrar(x.medio) ? null : x.referencia || null,
+      }));
+      const cobro = await this.envioCobro.enviar((clave) =>
+        this.api.cobrar(s.id, p.id, pagos, this.autorizarCredito(), clave),
       );
+      if (!cobro) return;
       this.ultimoCobro.set(cobro);
       this.cobrando.set(null);
       this.avisos.exito(`${cobro.comprobante} emitida.`);
       await this.cargar();
+      // Listo para imprimir con Enter: el foco queda en el botón de impresión.
+      setTimeout(() => this.botonImprimir()?.nativeElement.focus());
     } catch (e) {
       this.error.set(aProblema(e));
     }
@@ -254,7 +295,10 @@ export class CajaOperar implements OnInit {
     const v = this.movimiento.getRawValue();
     try {
       this.error.set(null);
-      await firstValueFrom(this.api.movimiento(s.id, v.tipo, Number(v.monto), v.motivo));
+      const hecho = await this.envioMovimiento.enviar((clave) =>
+        this.api.movimiento(s.id, v.tipo, Number(v.monto), v.motivo, clave),
+      );
+      if (!hecho) return;
       this.avisos.exito(v.tipo === 'INGRESO' ? 'Ingreso registrado.' : 'Egreso registrado.');
       this.movimiento.reset({ tipo: 'EGRESO', monto: null, motivo: '' });
       await this.cargar();
@@ -270,16 +314,42 @@ export class CajaOperar implements OnInit {
       return;
     }
     const v = this.cierre.getRawValue();
+    if (this.envioCierre.procesando() || !(await this.confirmarCierre(s, Number(v.contado)))) {
+      return;
+    }
     try {
       this.error.set(null);
-      const cerrada = await firstValueFrom(
+      const cerrada = await this.envioCierre.enviar(() =>
         this.api.cerrar(s.id, Number(v.contado), v.observacion || null),
       );
+      if (!cerrada) return;
       this.avisos.exito(`Caja ${cerrada.numero} cerrada.`);
+      this.ultimoCierre.set(cerrada);
+      this.ultimoCobro.set(null);
+      this.ultimaDevolucion.set(null);
       this.cierre.reset({ contado: null, observacion: '' });
       await this.cargar();
     } catch (e) {
       this.error.set(aProblema(e));
     }
+  }
+
+  private confirmarCierre(s: SesionCaja, contado: number): Promise<boolean> {
+    const diferencia = centimos(contado - s.efectivoEsperado);
+    const cuadre =
+      diferencia === 0
+        ? 'Cuadra.'
+        : `${diferencia < 0 ? 'Faltante' : 'Sobrante'}: ${soles(Math.abs(diferencia))}.`;
+    const pendientes = this.pendientes().length;
+    const aviso =
+      pendientes > 0
+        ? ` ${pendientes === 1 ? 'Queda 1 pedido' : `Quedan ${pendientes} pedidos`} por cobrar en la caja.`
+        : '';
+    return this.dialogos.confirmar({
+      titulo: `¿Cerrar la caja ${s.numero}?`,
+      mensaje: `Esperado ${soles(s.efectivoEsperado)} · contado ${soles(contado)}. ${cuadre}${aviso} Después de cerrar no se puede cobrar en este turno.`,
+      aceptar: 'Cerrar caja',
+      peligro: diferencia !== 0 || pendientes > 0,
+    });
   }
 }

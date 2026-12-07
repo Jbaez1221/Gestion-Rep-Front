@@ -8,6 +8,7 @@ import {
   ArchivoComprobante,
   ComprobanteVenta,
   ComprobanteVentaListado,
+  FormatoImpreso,
   GuiaRemision,
   GuiaRemisionListado,
   GuiaVenta,
@@ -89,9 +90,13 @@ export class FacturacionApi {
     return this.http.post<ComprobanteVenta>(`${BASE}/comprobantes/${id}/enviar`, {});
   }
 
-  /** Enlace de descarga: la cookie de sesión viaja con el enlace (mismo origen). */
-  urlArchivo(id: string, tipo: ArchivoComprobante): string {
-    return `${BASE}/comprobantes/${id}/archivos/${tipo}`;
+  /**
+   * Enlace al archivo: la cookie de sesión viaja con el enlace (mismo origen). El PDF se abre en el
+   * navegador para imprimirlo en el formato pedido.
+   */
+  urlArchivo(id: string, tipo: ArchivoComprobante, formato: FormatoImpreso = 'A4'): string {
+    const base = `${BASE}/comprobantes/${id}/archivos/${tipo}`;
+    return tipo === 'PDF' ? `${base}?formato=${formato}` : base;
   }
 
   /** Guía de remisión de la venta (motivo 01). */

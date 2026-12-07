@@ -58,7 +58,7 @@ import { FacturacionApi } from './facturacion.api';
         <button type="submit" class="btn-secundario">Buscar</button>
       </form>
       <app-error-api [problema]="error()" />
-      <div class="tarjeta overflow-x-auto p-0 sm:p-0">
+      <div class="tarjeta tabla-contenedor p-0 sm:p-0">
         <table class="tabla">
           <thead>
             <tr>

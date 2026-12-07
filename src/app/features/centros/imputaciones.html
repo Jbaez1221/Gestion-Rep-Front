@@ -148,7 +148,7 @@
   </form>
 }
 
-<div class="tarjeta overflow-x-auto p-0 sm:p-0">
+<div class="tarjeta tabla-contenedor p-0 sm:p-0">
   <table class="tabla">
     <thead>
       <tr>
@@ -164,7 +164,7 @@
     <tbody class="divide-y divide-borde">
       @for (i of pagina()?.contenido ?? []; track i.id; let idx = $index) {
         <tr [class.text-peligro-texto]="i.monto < 0">
-          <td class="whitespace-nowrap">{{ i.fecha }}</td>
+          <td class="whitespace-nowrap">{{ i.fecha | date: 'dd/MM/yyyy' }}</td>
           <td>
             <span class="insignia-neutra">{{ i.tipo }}</span>
             <span class="block text-xs text-texto-suave">{{ i.origenTipo }} {{ i.origenId }}</span>

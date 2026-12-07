@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   inject,
   input,
@@ -61,6 +62,8 @@ let siguienteId = 0;
             </li>
           }
         </ul>
+      } @else if (buscando()) {
+        <p class="mt-1 text-xs text-texto-suave" role="status">Buscando…</p>
       } @else if (sinResultados()) {
         <p class="mt-1 text-xs text-texto-suave" role="status">Sin coincidencias.</p>
       }
@@ -69,10 +72,12 @@ let siguienteId = 0;
       }
     </div>
   `,
+  host: { '(document:pointerdown)': 'tocarFuera($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuscadorArticulo implements OnDestroy {
   private readonly api = inject(ArticulosApi);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly etiqueta = input('Buscar artículo');
   readonly etiquetaVisible = input(true);
@@ -87,6 +92,7 @@ export class BuscadorArticulo implements OnDestroy {
   protected readonly texto = signal('');
   protected readonly resultados = signal<ArticuloListado[]>([]);
   protected readonly sinResultados = signal(false);
+  protected readonly buscando = signal(false);
   protected readonly error = signal<string | null>(null);
   private espera: ReturnType<typeof setTimeout> | undefined;
 
@@ -102,6 +108,7 @@ export class BuscadorArticulo implements OnDestroy {
   }
 
   async buscar(valor: string): Promise<void> {
+    this.buscando.set(true);
     try {
       this.error.set(null);
       const pagina = await firstValueFrom(
@@ -115,6 +122,8 @@ export class BuscadorArticulo implements OnDestroy {
       this.sinResultados.set(lista.length === 0);
     } catch (e) {
       this.error.set(aProblema(e).title);
+    } finally {
+      this.buscando.set(false);
     }
   }
 
@@ -134,6 +143,10 @@ export class BuscadorArticulo implements OnDestroy {
   protected cerrar(): void {
     this.resultados.set([]);
     this.sinResultados.set(false);
+  }
+
+  protected tocarFuera(evento: Event): void {
+    if (!this.host.nativeElement.contains(evento.target as Node)) this.cerrar();
   }
 
   ngOnDestroy(): void {

@@ -116,37 +116,39 @@
 
       @if (p.inventario; as inv) {
         @if (inv.masUrgentes.length) {
-          <section class="tarjeta overflow-x-auto" aria-label="Más urgentes de reponer">
+          <section class="tarjeta tabla-contenedor" aria-label="Más urgentes de reponer">
             <div class="flex items-center justify-between gap-2">
               <h2 class="font-semibold text-texto">Más urgentes de reponer</h2>
               @if (sesion.tiene(permisos.comprasLeer)) {
                 <a routerLink="/compras/sugerencia" class="btn-enlace">Sugerencia de compra</a>
               }
             </div>
-            <table class="tabla mt-3">
-              <thead>
-                <tr>
-                  <th scope="col">Artículo</th>
-                  <th scope="col">Almacén</th>
-                  <th scope="col" class="text-right">Disponible</th>
-                  <th scope="col" class="text-right">Reposición</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-borde">
-                @for (a of inv.masUrgentes; track a.codigo + a.almacen) {
+            <div class="tabla-contenedor">
+              <table class="tabla mt-3">
+                <thead>
                   <tr>
-                    <td>
-                      <span class="font-mono">{{ a.codigo }}</span> · {{ a.descripcion }}
-                    </td>
-                    <td>{{ a.almacen }}</td>
-                    <td class="text-right tabular-nums">{{ a.disponible | number: '1.0-2' }}</td>
-                    <td class="text-right tabular-nums">
-                      {{ a.puntoReposicion | number: '1.0-2' }}
-                    </td>
+                    <th scope="col">Artículo</th>
+                    <th scope="col">Almacén</th>
+                    <th scope="col" class="text-right">Disponible</th>
+                    <th scope="col" class="text-right">Reposición</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody class="divide-y divide-borde">
+                  @for (a of inv.masUrgentes; track a.codigo + a.almacen) {
+                    <tr>
+                      <td>
+                        <span class="font-mono">{{ a.codigo }}</span> · {{ a.descripcion }}
+                      </td>
+                      <td>{{ a.almacen }}</td>
+                      <td class="text-right tabular-nums">{{ a.disponible | number: '1.0-2' }}</td>
+                      <td class="text-right tabular-nums">
+                        {{ a.puntoReposicion | number: '1.0-2' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </section>
         }
       }

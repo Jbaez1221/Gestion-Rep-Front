@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -24,7 +24,7 @@ import { InventarioApi } from './inventario.api';
 
 @Component({
   selector: 'app-conteos',
-  imports: [ReactiveFormsModule, DecimalPipe, ErrorApi, Paginador, BuscadorArticulo],
+  imports: [DatePipe, ReactiveFormsModule, DecimalPipe, ErrorApi, Paginador, BuscadorArticulo],
   templateUrl: './conteos.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

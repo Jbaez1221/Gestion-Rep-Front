@@ -12,7 +12,8 @@ import {
 } from '../../core/modelos/api.modelos';
 import { pagina } from '../../testing/datos';
 import { sesionFalsa } from '../../testing/sesion-falsa';
-import { CreditosApi } from './creditos.api';
+import { CargaCuentas } from './carga-cuentas';
+import { CreditosApi, urlPlantillaCuentas } from './creditos.api';
 import { CuentaDetalle } from './cuenta-detalle';
 import { CuentasCobrar } from './cuentas-cobrar';
 
@@ -73,6 +74,9 @@ function configurar(permisos = ['creditos:read']) {
       ),
     ),
     cuenta: vi.fn(() => of(CUENTA)),
+    cargarCuentas: vi.fn(() =>
+      of({ aplicado: false, filas: 1, correctas: 1, errores: 0, detalle: [] }),
+    ),
     registrarRetencion: vi.fn(() => of({ ...CUENTA, saldo: 0, estado: 'PAGADA' as const })),
     estadoCliente: vi.fn(() =>
       of<EstadoCredito>({
@@ -139,6 +143,13 @@ describe('CreditosApi (contrato)', () => {
     expect(r.request.method).toBe('POST');
     expect(r.request.body).toEqual(datos);
     r.flush({});
+    const archivo = new File(['x'], 'cuentas.xlsx');
+    api.cargarCuentas('pagar', archivo, true).subscribe();
+    const carga = http.expectOne('/api/v1/creditos/carga-inicial/pagar?aplicar=true');
+    expect(carga.request.method).toBe('POST');
+    expect((carga.request.body as FormData).get('archivo')).toBeInstanceOf(File);
+    carga.flush({});
+    expect(urlPlantillaCuentas('cobrar')).toBe('/api/v1/creditos/carga-inicial/cobrar/plantilla');
     http.verify();
   });
 });
@@ -187,6 +198,30 @@ describe('Créditos', () => {
     expect(otra.html.textContent).toContain('Aún no hay abonos');
     expect(otra.html.textContent).toContain('Sin límite');
     expect(otra.html.textContent).toContain('Pagada');
+  });
+
+  it('una cuenta del sistema anterior muestra el comprobante sin enlace', async () => {
+    const api = configurar();
+    api.cuenta.mockReturnValue(of({ ...CUENTA, comprobanteId: null }));
+    const { html } = await crear(CuentaDetalle, { id: 'cc1' });
+    expect(html.textContent).toContain('Del sistema anterior');
+    expect(html.querySelector('a[href^="/facturacion/comprobante"]')).toBeNull();
+  });
+
+  it('la carga inicial muestra solo las cargas que permite el rol', async () => {
+    const api = configurar(['creditos:read', 'creditos:autorizar']);
+    const { html } = await crear(CargaCuentas);
+    expect(html.textContent).toContain('Cuentas por cobrar pendientes');
+    expect(html.textContent).not.toContain('Cuentas por pagar pendientes');
+    expect(html.querySelector('a[download]')?.getAttribute('href')).toBe(
+      '/api/v1/creditos/carga-inicial/cobrar/plantilla',
+    );
+    expect(api.cargarCuentas).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    configurar(['creditos.pagar:read', 'creditos.pagar:registrar']);
+    const pagar = await crear(CargaCuentas);
+    expect(pagar.html.textContent).toContain('Cuentas por pagar pendientes');
+    expect(pagar.html.textContent).not.toContain('Cuentas por cobrar pendientes');
   });
 
   it('registra el comprobante de retención del cliente', async () => {
