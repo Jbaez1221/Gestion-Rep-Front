@@ -11,13 +11,14 @@ import {
   CobroDevolvible,
   CuentaPendiente,
   CuentaProveedorCaja,
-  PagoProveedorCaja,
   DevolucionCaja,
-  MotivoNotaCredito,
+  FormatoImpreso,
   MedioPago,
+  MotivoNotaCredito,
   MovimientoCaja,
-  Pago,
   Pagina,
+  Pago,
+  PagoProveedorCaja,
   PedidoPendiente,
   SesionCaja,
   SesionListado,
@@ -33,6 +34,7 @@ export interface CajaGuardar {
   serieNcBoleta: string | null;
   serieNcFactura: string | null;
   activo: boolean;
+  formatoImpresion: FormatoImpreso;
 }
 
 export interface DevolucionGuardar {
@@ -45,6 +47,13 @@ export interface DevolucionGuardar {
 }
 
 const BASE = `${API}/caja`;
+
+/** La operación se registra una sola vez aunque llegue repetida (doble clic, reintento). */
+export const HEADER_CLAVE = 'Idempotency-Key';
+
+function conClave(clave: string): { headers: Record<string, string> } {
+  return { headers: { [HEADER_CLAVE]: clave } };
+}
 
 @Injectable({ providedIn: 'root' })
 export class CajaApi {
@@ -84,6 +93,11 @@ export class CajaApi {
     return conParametros(`${BASE}/sesiones/excel`, aParametros({ cajaId }));
   }
 
+  /** Arqueo imprimible: parcial mientras la sesión siga abierta. */
+  urlArqueo(sesionId: string, formato: FormatoImpreso = 'A4'): string {
+    return conParametros(`${BASE}/sesiones/${sesionId}/arqueo`, aParametros({ formato }));
+  }
+
   sesion(id: string): Observable<SesionCaja> {
     return this.http.get<SesionCaja>(`${BASE}/sesiones/${id}`);
   }
@@ -97,13 +111,14 @@ export class CajaApi {
     sesionId: string,
     pedidoId: string,
     pagos: Pago[],
-    autorizarCredito = false,
+    autorizarCredito: boolean,
+    clave: string,
   ): Observable<Cobro> {
-    return this.http.post<Cobro>(`${BASE}/sesiones/${sesionId}/cobros`, {
-      pedidoId,
-      pagos,
-      autorizarCredito,
-    });
+    return this.http.post<Cobro>(
+      `${BASE}/sesiones/${sesionId}/cobros`,
+      { pedidoId, pagos, autorizarCredito },
+      conClave(clave),
+    );
   }
 
   cuentas(sesionId: string, texto: string): Observable<CuentaPendiente[]> {
@@ -112,8 +127,12 @@ export class CajaApi {
     });
   }
 
-  abonar(sesionId: string, cuentaId: string, pagos: Pago[]): Observable<AbonoCaja> {
-    return this.http.post<AbonoCaja>(`${BASE}/sesiones/${sesionId}/abonos`, { cuentaId, pagos });
+  abonar(sesionId: string, cuentaId: string, pagos: Pago[], clave: string): Observable<AbonoCaja> {
+    return this.http.post<AbonoCaja>(
+      `${BASE}/sesiones/${sesionId}/abonos`,
+      { cuentaId, pagos },
+      conClave(clave),
+    );
   }
 
   devolvible(sesionId: string, comprobante: string): Observable<CobroDevolvible> {
@@ -122,8 +141,12 @@ export class CajaApi {
     });
   }
 
-  devolver(sesionId: string, datos: DevolucionGuardar): Observable<DevolucionCaja> {
-    return this.http.post<DevolucionCaja>(`${BASE}/sesiones/${sesionId}/devoluciones`, datos);
+  devolver(sesionId: string, datos: DevolucionGuardar, clave: string): Observable<DevolucionCaja> {
+    return this.http.post<DevolucionCaja>(
+      `${BASE}/sesiones/${sesionId}/devoluciones`,
+      datos,
+      conClave(clave),
+    );
   }
 
   movimiento(
@@ -131,12 +154,13 @@ export class CajaApi {
     tipo: TipoMovimientoCaja,
     monto: number,
     motivo: string,
+    clave: string,
   ): Observable<MovimientoCaja> {
-    return this.http.post<MovimientoCaja>(`${BASE}/sesiones/${sesionId}/movimientos`, {
-      tipo,
-      monto,
-      motivo,
-    });
+    return this.http.post<MovimientoCaja>(
+      `${BASE}/sesiones/${sesionId}/movimientos`,
+      { tipo, monto, motivo },
+      conClave(clave),
+    );
   }
 
   cerrar(
@@ -156,10 +180,16 @@ export class CajaApi {
     });
   }
 
-  pagarProveedor(sesionId: string, cuentaId: string, monto: number): Observable<PagoProveedorCaja> {
-    return this.http.post<PagoProveedorCaja>(`${BASE}/sesiones/${sesionId}/pagos-proveedor`, {
-      cuentaId,
-      monto,
-    });
+  pagarProveedor(
+    sesionId: string,
+    cuentaId: string,
+    monto: number,
+    clave: string,
+  ): Observable<PagoProveedorCaja> {
+    return this.http.post<PagoProveedorCaja>(
+      `${BASE}/sesiones/${sesionId}/pagos-proveedor`,
+      { cuentaId, monto },
+      conClave(clave),
+    );
   }
 }

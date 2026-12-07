@@ -8,6 +8,7 @@ import { CuentaProveedorCaja, PagoProveedorCaja } from '../../core/modelos/api.m
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { CajaApi } from './caja.api';
+import { EnvioUnico } from './envio-unico';
 
 /**
  * Pago en efectivo a proveedores: sale como egreso de la caja. Desde S/ 2,000 el comprobante se
@@ -26,12 +27,12 @@ import { CajaApi } from './caja.api';
         </div>
         <button type="submit" class="btn-secundario">Buscar</button>
       </form>
-      <ul class="divide-y divide-slate-100 text-sm">
+      <ul class="divide-y divide-borde text-sm">
         @for (c of cuentas(); track c.id) {
           <li class="flex flex-wrap items-center justify-between gap-2 py-2">
             <p>
               {{ c.proveedorNombre }} · <span class="font-mono">{{ c.comprobante }}</span>
-              <span class="block text-xs" [class.text-red-700]="c.vencida">
+              <span class="block text-xs" [class.text-peligro-texto]="c.vencida">
                 Vence {{ c.fechaVencimiento | date: 'dd/MM/yyyy'
                 }}{{ c.vencida ? ' (vencida)' : '' }} · de S/ {{ c.monto | number: '1.2-2' }}
               </span>
@@ -47,7 +48,7 @@ import { CajaApi } from './caja.api';
           </li>
         } @empty {
           @if (buscado()) {
-            <li class="py-4 text-center text-slate-500">No hay deudas en soles con ese dato.</li>
+            <li class="py-4 text-center text-texto-suave">No hay deudas en soles con ese dato.</li>
           }
         }
       </ul>
@@ -68,7 +69,14 @@ import { CajaApi } from './caja.api';
                 [formControl]="monto"
               />
             </div>
-            <button type="submit" class="btn-primario">Pagar y registrar egreso</button>
+            <button
+              type="submit"
+              class="btn-primario"
+              [disabled]="envio.procesando()"
+              [attr.aria-busy]="envio.procesando()"
+            >
+              {{ envio.procesando() ? 'Registrando…' : 'Pagar y registrar egreso' }}
+            </button>
             <button type="button" class="btn-secundario" (click)="cuenta.set(null)">
               Cancelar
             </button>
@@ -95,6 +103,7 @@ export class PagoProveedorCajaPanel {
   protected readonly buscado = signal(false);
   protected readonly cuenta = signal<CuentaProveedorCaja | null>(null);
   protected readonly error = signal<Problema | null>(null);
+  protected readonly envio = new EnvioUnico();
 
   protected async buscar(): Promise<void> {
     try {
@@ -110,6 +119,7 @@ export class PagoProveedorCajaPanel {
 
   protected elegir(c: CuentaProveedorCaja): void {
     this.cuenta.set(c);
+    this.envio.reiniciar();
     this.monto.setValue(c.saldo);
   }
 
@@ -121,9 +131,10 @@ export class PagoProveedorCajaPanel {
     }
     try {
       this.error.set(null);
-      const p = await firstValueFrom(
-        this.api.pagarProveedor(this.sesionId(), c.id, Number(this.monto.value)),
+      const p = await this.envio.enviar((clave) =>
+        this.api.pagarProveedor(this.sesionId(), c.id, Number(this.monto.value), clave),
       );
+      if (!p) return;
       this.avisos.exito(
         p.saldo === 0
           ? `Pagado: ${p.comprobante} quedó cancelada.`

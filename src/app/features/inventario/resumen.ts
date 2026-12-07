@@ -39,7 +39,7 @@ import { InventarioApi, urlExcel } from './inventario.api';
     </form>
     <app-error-api [problema]="error()" />
     @if (resumen(); as r) {
-      <div class="tarjeta overflow-x-auto p-0 sm:p-0">
+      <div class="tarjeta tabla-contenedor p-0 sm:p-0">
         <table class="tabla">
           <caption class="px-3 py-2 text-left font-semibold">
             {{
@@ -65,7 +65,7 @@ import { InventarioApi, urlExcel } from './inventario.api';
               <th scope="col" class="text-right">Valor final</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
+          <tbody class="divide-y divide-borde">
             @for (f of r.filas; track f.articulo.id) {
               <tr>
                 <td>
@@ -80,7 +80,7 @@ import { InventarioApi, urlExcel } from './inventario.api';
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="py-6 text-center text-slate-500">
+                <td colspan="6" class="py-6 text-center text-texto-suave">
                   Sin movimientos ni stock en el período.
                 </td>
               </tr>
