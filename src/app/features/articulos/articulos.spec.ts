@@ -151,6 +151,14 @@ const TODOS = [
   'centros:read',
 ];
 
+const PRODUCTO_SUNAT = {
+  codigo: '25174100',
+  descripcion: 'Sistemas de tejado',
+  clase: 'Sistemas de tejado',
+  familia: 'Componentes y sistemas de transporte',
+  segmento: 'Componentes para vehículos',
+};
+
 function apiFalsa() {
   return {
     listar: vi.fn(() => of(pagina([LISTADO, SERVICIO]))),
@@ -161,6 +169,8 @@ function apiFalsa() {
     actualizar: vi.fn(() => of(ARTICULO)),
     cambiarEstado: vi.fn(() => of({ ...ARTICULO, bloqueadoVenta: true })),
     equivalencias: vi.fn(() => of(ARTICULO)),
+    productosSunat: vi.fn(() => of([PRODUCTO_SUNAT])),
+    productoSunat: vi.fn(() => of(PRODUCTO_SUNAT)),
     sunat: vi.fn(() =>
       of({
         tiposExistencia: [{ valor: 'MERCADERIAS', codigo: '01', descripcion: 'Mercaderías' }],
@@ -388,6 +398,10 @@ describe('ArticulosApi (contrato)', () => {
     espera('PUT', '/api/v1/articulos/a1/equivalencias', { equivalentes: ['a2'] });
     api.sunat().subscribe();
     espera('GET', '/api/v1/articulos/catalogos/sunat');
+    api.productosSunat('filtro aceite', 5).subscribe();
+    espera('GET', '/api/v1/articulos/catalogos/productos-sunat?texto=filtro%20aceite&limite=5');
+    api.productoSunat('40161504').subscribe();
+    espera('GET', '/api/v1/articulos/catalogos/productos-sunat/40161504');
     api.crearMarca('X').subscribe();
     espera('POST', '/api/v1/articulos/catalogos/marcas', { nombre: 'X' });
     api.renombrarMarca('m1', 'Y').subscribe();

@@ -31,11 +31,12 @@ import { ErrorApi } from '../../shared/ui/error-api';
 import { indentar } from '../centros/arbol';
 import { CentrosApi } from '../centros/centros.api';
 import { ArticulosApi } from './articulos.api';
+import { CampoProductoSunat } from './campo-producto-sunat';
 import { arbolDeCategorias, etiquetaCategoria } from './categorias';
 
 @Component({
   selector: 'app-catalogos-articulos',
-  imports: [ReactiveFormsModule, ErrorApi],
+  imports: [ReactiveFormsModule, ErrorApi, CampoProductoSunat],
   templateUrl: './catalogos.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

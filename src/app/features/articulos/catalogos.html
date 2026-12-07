@@ -110,17 +110,15 @@
           }
           <div class="col-span-2">
             <label for="cat-sunat" class="etiqueta">Código de producto SUNAT (catálogo 25)</label>
-            <input
-              id="cat-sunat"
-              class="campo font-mono"
-              inputmode="numeric"
+            <app-campo-producto-sunat
+              idCampo="cat-sunat"
               formControlName="codigoProductoSunatDefecto"
             />
             @if (
               categoria.controls.codigoProductoSunatDefecto.touched &&
               categoria.controls.codigoProductoSunatDefecto.invalid
             ) {
-              <p class="error-campo">8 dígitos.</p>
+              <p class="error-campo">Elija un código de la lista o escriba sus 8 dígitos.</p>
             }
           </div>
         </div>
