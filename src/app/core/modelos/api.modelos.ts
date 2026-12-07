@@ -570,6 +570,15 @@ export interface CatalogosSunat {
   readonly afectacionesIgv: OpcionSunat[];
 }
 
+/** Código del catálogo 25 de SUNAT con su clasificación. */
+export interface ProductoSunat {
+  readonly codigo: string;
+  readonly descripcion: string;
+  readonly clase: string;
+  readonly familia: string;
+  readonly segmento: string;
+}
+
 // --- Inventario ---
 
 export type TipoMovimiento =

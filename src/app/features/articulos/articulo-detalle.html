@@ -381,17 +381,12 @@
           </div>
           <div>
             <label for="ar-sunat" class="etiqueta">Código de producto (catálogo 25)</label>
-            <input
-              id="ar-sunat"
-              class="campo font-mono"
-              inputmode="numeric"
-              formControlName="codigoProductoSunat"
-            />
+            <app-campo-producto-sunat idCampo="ar-sunat" formControlName="codigoProductoSunat" />
             @if (
               formulario.controls.codigoProductoSunat.touched &&
               formulario.controls.codigoProductoSunat.invalid
             ) {
-              <p class="error-campo">8 dígitos.</p>
+              <p class="error-campo">Elija un código de la lista o escriba sus 8 dígitos.</p>
             }
           </div>
           @if (beneficios().length > 0) {

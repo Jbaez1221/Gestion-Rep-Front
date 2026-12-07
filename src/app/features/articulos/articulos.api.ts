@@ -16,6 +16,7 @@ import {
   CategoriaGuardar,
   Marca,
   Pagina,
+  ProductoSunat,
   Propiedad,
   PropiedadGuardar,
   ResultadoImportacion,
@@ -103,6 +104,16 @@ export class ArticulosApi {
 
   sunat(): Observable<CatalogosSunat> {
     return this.http.get<CatalogosSunat>(`${CATALOGOS}/sunat`);
+  }
+
+  productosSunat(texto: string, limite = 20): Observable<ProductoSunat[]> {
+    return this.http.get<ProductoSunat[]>(`${CATALOGOS}/productos-sunat`, {
+      params: aParametros({ texto, limite }),
+    });
+  }
+
+  productoSunat(codigo: string): Observable<ProductoSunat> {
+    return this.http.get<ProductoSunat>(`${CATALOGOS}/productos-sunat/${codigo}`);
   }
 
   marcas(): Observable<Marca[]> {

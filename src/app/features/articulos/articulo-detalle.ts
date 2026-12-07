@@ -56,6 +56,7 @@ import { InventarioApi } from '../inventario/inventario.api';
 import { ArticulosApi, urlAdjunto } from './articulos.api';
 import { TIPOS_ARTICULO } from './articulos-lista';
 import { BuscadorArticulo } from './buscador-articulo';
+import { CampoProductoSunat } from './campo-producto-sunat';
 import { arbolDeCategorias, etiquetaCategoria } from './categorias';
 
 const PATRON_CODIGO = /^[A-Za-z0-9.-]{2,30}$/;
@@ -86,6 +87,7 @@ export function textoPropiedad(p: Propiedad, valor: string): string {
   selector: 'app-articulo-detalle',
   imports: [
     ReactiveFormsModule,
+    CampoProductoSunat,
     RouterLink,
     DecimalPipe,
     NgTemplateOutlet,
