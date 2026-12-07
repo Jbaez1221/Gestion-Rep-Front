@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -42,6 +43,7 @@ import {
 } from '../../core/modelos/api.modelos';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { ErrorApi } from '../../shared/ui/error-api';
+import { Icono } from '../../shared/ui/icono';
 import { ArticuloDetalle } from '../articulos/articulo-detalle';
 import { ArticulosApi } from '../articulos/articulos.api';
 import { BuscadorArticulo } from '../articulos/buscador-articulo';
@@ -69,6 +71,8 @@ type ClaseLinea = 'ARTICULO' | 'GASTO';
     BuscadorProveedor,
     DetalleStock,
     ArticuloDetalle,
+    A11yModule,
+    Icono,
   ],
   templateUrl: './compra-registro.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

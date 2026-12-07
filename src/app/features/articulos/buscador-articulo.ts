@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   inject,
   input,
@@ -42,18 +43,18 @@ let siguienteId = 0;
       @if (resultados().length > 0) {
         <ul
           [id]="idLista"
-          class="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-slate-200 bg-white shadow-lg"
+          class="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-borde bg-superficie shadow-lg"
           [attr.aria-label]="'Resultados de ' + etiqueta()"
         >
           @for (a of resultados(); track a.id) {
             <li>
               <button
                 type="button"
-                class="block w-full px-3 py-2 text-left text-sm hover:bg-slate-100"
+                class="block w-full px-3 py-2 text-left text-sm hover:bg-superficie-3"
                 (click)="elegir(a)"
               >
                 <span class="font-mono">{{ a.codigo }}</span> · {{ a.descripcion }}
-                <span class="block text-xs text-slate-500">
+                <span class="block text-xs text-texto-suave">
                   {{ a.numeroParte ?? 'sin N.° de parte' }} · {{ a.marca ?? 'sin marca' }} ·
                   {{ a.unidad }}
                 </span>
@@ -61,18 +62,22 @@ let siguienteId = 0;
             </li>
           }
         </ul>
+      } @else if (buscando()) {
+        <p class="mt-1 text-xs text-texto-suave" role="status">Buscando…</p>
       } @else if (sinResultados()) {
-        <p class="mt-1 text-xs text-slate-500" role="status">Sin coincidencias.</p>
+        <p class="mt-1 text-xs text-texto-suave" role="status">Sin coincidencias.</p>
       }
       @if (error()) {
         <p class="error-campo" role="alert">{{ error() }}</p>
       }
     </div>
   `,
+  host: { '(document:pointerdown)': 'tocarFuera($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuscadorArticulo implements OnDestroy {
   private readonly api = inject(ArticulosApi);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly etiqueta = input('Buscar artículo');
   readonly etiquetaVisible = input(true);
@@ -87,6 +92,7 @@ export class BuscadorArticulo implements OnDestroy {
   protected readonly texto = signal('');
   protected readonly resultados = signal<ArticuloListado[]>([]);
   protected readonly sinResultados = signal(false);
+  protected readonly buscando = signal(false);
   protected readonly error = signal<string | null>(null);
   private espera: ReturnType<typeof setTimeout> | undefined;
 
@@ -102,6 +108,7 @@ export class BuscadorArticulo implements OnDestroy {
   }
 
   async buscar(valor: string): Promise<void> {
+    this.buscando.set(true);
     try {
       this.error.set(null);
       const pagina = await firstValueFrom(
@@ -115,6 +122,8 @@ export class BuscadorArticulo implements OnDestroy {
       this.sinResultados.set(lista.length === 0);
     } catch (e) {
       this.error.set(aProblema(e).title);
+    } finally {
+      this.buscando.set(false);
     }
   }
 
@@ -134,6 +143,10 @@ export class BuscadorArticulo implements OnDestroy {
   protected cerrar(): void {
     this.resultados.set([]);
     this.sinResultados.set(false);
+  }
+
+  protected tocarFuera(evento: Event): void {
+    if (!this.host.nativeElement.contains(evento.target as Node)) this.cerrar();
   }
 
   ngOnDestroy(): void {

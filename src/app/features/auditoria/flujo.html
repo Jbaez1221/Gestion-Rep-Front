@@ -15,7 +15,7 @@
   <div class="flex items-end">
     <button type="submit" class="btn-secundario">Ver flujo</button>
   </div>
-  <p class="text-xs text-slate-500 sm:col-span-3">
+  <p class="text-xs text-texto-suave sm:col-span-3">
     Muestra de dónde salió el documento y qué se generó a partir de él (pedido → factura → nota de
     crédito…). Se llenará a medida que existan los módulos de ventas, compras y traslados.
   </p>
@@ -32,30 +32,32 @@
       }
     </ul>
     @if (f.relaciones.length > 0) {
-      <table class="tabla">
-        <thead>
-          <tr>
-            <th scope="col">Origen</th>
-            <th scope="col">Relación</th>
-            <th scope="col">Destino</th>
-            <th scope="col">Fecha</th>
-            <th scope="col">Usuario</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of f.relaciones; track r.origen.id + r.destino.id + r.tipoRelacion) {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
             <tr>
-              <td>{{ r.origen.tipo }} {{ r.origen.id }}</td>
-              <td>{{ r.tipoRelacion }}</td>
-              <td>{{ r.destino.tipo }} {{ r.destino.id }}</td>
-              <td>{{ r.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ r.usuario }}</td>
+              <th scope="col">Origen</th>
+              <th scope="col">Relación</th>
+              <th scope="col">Destino</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Usuario</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (r of f.relaciones; track r.origen.id + r.destino.id + r.tipoRelacion) {
+              <tr>
+                <td>{{ r.origen.tipo }} {{ r.origen.id }}</td>
+                <td>{{ r.tipoRelacion }}</td>
+                <td>{{ r.destino.tipo }} {{ r.destino.id }}</td>
+                <td>{{ r.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ r.usuario }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     } @else {
-      <p class="text-sm text-slate-500">El documento no tiene relaciones registradas.</p>
+      <p class="text-sm text-texto-suave">El documento no tiene relaciones registradas.</p>
     }
   </div>
 }

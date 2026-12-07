@@ -132,6 +132,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/socios/socio-detalle').then((m) => m.SocioDetalle),
       },
       {
+        path: 'socios/importar',
+        title: 'Carga inicial de socios · Repuestos',
+        data: { permisos: [PERMISOS.sociosCrear] },
+        loadComponent: () =>
+          import('./features/socios/importacion-socios').then((m) => m.ImportacionSocios),
+      },
+      {
         path: 'socios/:id',
         title: 'Socio · Repuestos',
         data: { permisos: [PERMISOS.sociosLeer] },
@@ -369,6 +376,12 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/creditos/cuentas-pagar').then((m) => m.CuentasPagar),
           },
+          {
+            path: 'carga-inicial',
+            data: { permisos: [PERMISOS.creditosAutorizar, PERMISOS.creditosPagarRegistrar] },
+            loadComponent: () =>
+              import('./features/creditos/carga-cuentas').then((m) => m.CargaCuentas),
+          },
         ],
       },
       {
@@ -450,6 +463,13 @@ export const routes: Routes = [
           {
             path: 'conteos',
             loadComponent: () => import('./features/inventario/conteos').then((m) => m.Conteos),
+          },
+          {
+            path: 'saldos-iniciales',
+            data: { permisos: [PERMISOS.inventarioMover] },
+            canActivate: [permisoGuard],
+            loadComponent: () =>
+              import('./features/inventario/saldos-iniciales').then((m) => m.SaldosIniciales),
           },
           {
             path: 'valorizacion',

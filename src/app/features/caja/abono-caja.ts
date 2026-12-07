@@ -8,6 +8,7 @@ import { AbonoCaja, CuentaPendiente, MedioPago } from '../../core/modelos/api.mo
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { CajaApi } from './caja.api';
+import { EnvioUnico } from './envio-unico';
 import { MEDIOS_DINERO, NOMBRE_MEDIO } from './medios';
 
 /** Cobro de abonos a las cuentas por cobrar de los clientes (ventas al crédito). */
@@ -24,12 +25,12 @@ import { MEDIOS_DINERO, NOMBRE_MEDIO } from './medios';
         </div>
         <button type="submit" class="btn-secundario">Buscar</button>
       </form>
-      <ul class="divide-y divide-slate-100 text-sm">
+      <ul class="divide-y divide-borde text-sm">
         @for (c of cuentas(); track c.id) {
           <li class="flex flex-wrap items-center justify-between gap-2 py-2">
             <p>
               {{ c.clienteNombre }} · <span class="font-mono">{{ c.comprobante }}</span>
-              <span class="block text-xs" [class.text-red-700]="c.vencida">
+              <span class="block text-xs" [class.text-peligro-texto]="c.vencida">
                 Vence {{ c.fechaVencimiento | date: 'dd/MM/yyyy'
                 }}{{ c.vencida ? ' (vencida)' : '' }} · de S/ {{ c.monto | number: '1.2-2' }}
               </span>
@@ -41,7 +42,9 @@ import { MEDIOS_DINERO, NOMBRE_MEDIO } from './medios';
           </li>
         } @empty {
           @if (buscado()) {
-            <li class="py-4 text-center text-slate-500">No hay cuentas pendientes con ese dato.</li>
+            <li class="py-4 text-center text-texto-suave">
+              No hay cuentas pendientes con ese dato.
+            </li>
           }
         }
       </ul>
@@ -79,7 +82,14 @@ import { MEDIOS_DINERO, NOMBRE_MEDIO } from './medios';
             }
           </div>
           <div class="flex gap-2">
-            <button type="submit" class="btn-primario">Registrar abono</button>
+            <button
+              type="submit"
+              class="btn-primario"
+              [disabled]="envio.procesando()"
+              [attr.aria-busy]="envio.procesando()"
+            >
+              {{ envio.procesando() ? 'Registrando…' : 'Registrar abono' }}
+            </button>
             <button type="button" class="btn-secundario" (click)="cuenta.set(null)">
               Cancelar
             </button>
@@ -104,6 +114,7 @@ export class AbonoCajaPanel {
   protected readonly buscado = signal(false);
   protected readonly cuenta = signal<CuentaPendiente | null>(null);
   protected readonly error = signal<Problema | null>(null);
+  protected readonly envio = new EnvioUnico();
   protected readonly pago = this.fb.group({
     medio: ['EFECTIVO' as MedioPago],
     monto: [null as number | null, [Validators.required, Validators.min(0.01)]],
@@ -122,6 +133,7 @@ export class AbonoCajaPanel {
 
   protected elegir(c: CuentaPendiente): void {
     this.cuenta.set(c);
+    this.envio.reiniciar();
     this.pago.reset({ medio: 'EFECTIVO', monto: c.saldo, referencia: '' });
   }
 
@@ -134,11 +146,15 @@ export class AbonoCajaPanel {
     const v = this.pago.getRawValue();
     try {
       this.error.set(null);
-      const abono = await firstValueFrom(
-        this.api.abonar(this.sesionId(), c.id, [
-          { medio: v.medio, monto: Number(v.monto), referencia: v.referencia || null },
-        ]),
+      const abono = await this.envio.enviar((clave) =>
+        this.api.abonar(
+          this.sesionId(),
+          c.id,
+          [{ medio: v.medio, monto: Number(v.monto), referencia: v.referencia || null }],
+          clave,
+        ),
       );
+      if (!abono) return;
       this.avisos.exito(
         abono.saldo === 0
           ? `Abono ${abono.numero} registrado: ${abono.comprobante} quedó pagada.`

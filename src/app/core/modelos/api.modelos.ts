@@ -501,6 +501,23 @@ export interface ResultadoImportacion {
   readonly detalle: FilaImportacion[];
 }
 
+/** Resultado de una carga inicial desde Excel: todo o nada. */
+export interface ResultadoCarga {
+  readonly aplicado: boolean;
+  readonly filas: number;
+  readonly correctas: number;
+  readonly errores: number;
+  readonly detalle: FilaCarga[];
+}
+
+export interface FilaCarga {
+  readonly fila: number;
+  readonly clave: string;
+  readonly descripcion: string;
+  readonly error: boolean;
+  readonly mensajes: string[];
+}
+
 export interface Marca {
   readonly id: string;
   readonly nombre: string;
@@ -1692,6 +1709,8 @@ export interface BajaComprobante {
 }
 
 export type ArchivoComprobante = 'PDF' | 'XML' | 'CDR';
+/** Tamaño de la representación impresa: hoja o ticket de impresora térmica. */
+export type FormatoImpreso = 'A4' | 'A5' | 'TICKET_80' | 'TICKET_58';
 
 export interface SerieComprobante {
   readonly serie: string;
@@ -1900,6 +1919,7 @@ export interface Caja {
   readonly serieNcFactura: string | null;
   readonly activo: boolean;
   readonly sesionAbierta: string | null;
+  readonly formatoImpresion: FormatoImpreso;
 }
 
 export interface Pago {
@@ -1960,6 +1980,7 @@ export interface SesionCaja {
   readonly detalleAbonos: AbonoCaja[];
   readonly totalReembolsado: number;
   readonly detalleDevoluciones: DevolucionCaja[];
+  readonly formatoImpresion: FormatoImpreso;
 }
 
 export interface AbonoCaja {
@@ -2059,7 +2080,8 @@ export interface CuentaPorCobrar {
   readonly clienteId: string;
   readonly clienteDocumento: string;
   readonly clienteNombre: string;
-  readonly comprobanteId: string;
+  /** null: cuenta cargada del sistema anterior, sin comprobante emitido aquí. */
+  readonly comprobanteId: string | null;
   readonly comprobante: string;
   readonly fechaEmision: string;
   readonly fechaVencimiento: string;
@@ -2150,8 +2172,9 @@ export interface CuentaPagar {
   readonly proveedorId: string;
   readonly proveedorDocumento: string;
   readonly proveedorNombre: string;
-  readonly compraId: string;
-  readonly compraNumero: string;
+  /** null: cuenta cargada del sistema anterior, sin compra registrada aquí. */
+  readonly compraId: string | null;
+  readonly compraNumero: string | null;
   readonly comprobante: string;
   readonly tipoComprobante: string;
   readonly fechaEmision: string;

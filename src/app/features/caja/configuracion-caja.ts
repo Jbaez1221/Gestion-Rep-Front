@@ -12,7 +12,12 @@ import { firstValueFrom } from 'rxjs';
 import { PERMISOS } from '../../core/auth/permisos';
 import { SesionService } from '../../core/auth/sesion.service';
 import { Problema, aProblema } from '../../core/http/problema';
-import { Caja, SerieComprobante, TipoComprobanteEmitido } from '../../core/modelos/api.modelos';
+import {
+  Caja,
+  FormatoImpreso,
+  SerieComprobante,
+  TipoComprobanteEmitido,
+} from '../../core/modelos/api.modelos';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { NOMBRE_TIPO } from '../facturacion/etiquetas';
@@ -29,47 +34,49 @@ import { CajaApi } from './caja.api';
       <div class="grid gap-4 lg:grid-cols-2">
         <section class="tarjeta space-y-2">
           <h2 class="font-semibold">Series de comprobantes</h2>
-          <p class="text-xs text-slate-500">
+          <p class="text-xs text-texto-suave">
             Por establecimiento: la factura electrónica empieza con F y la boleta con B; la nota de
             crédito, con la letra del comprobante que modifica (FC01, BC01); la guía de remisión,
             con T (T001). El número avanza sin huecos al emitir.
           </p>
-          <table class="tabla">
-            <thead>
-              <tr>
-                <th scope="col">Serie</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Sucursal</th>
-                <th scope="col" class="text-right">Último</th>
-                <th scope="col"><span class="sr-only">Estado</span></th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @for (s of series(); track s.serie) {
+          <div class="tabla-contenedor">
+            <table class="tabla">
+              <thead>
                 <tr>
-                  <td class="font-mono">{{ s.serie }}</td>
-                  <td>{{ tipos[s.tipo] }}</td>
-                  <td>{{ s.sucursal ?? '—' }}</td>
-                  <td class="text-right">{{ s.ultimoNumero }}</td>
-                  <td>
-                    @if (puedeSeries()) {
-                      <button type="button" class="btn-enlace" (click)="alternarSerie(s)">
-                        {{ s.activo ? 'Desactivar' : 'Activar' }}
-                      </button>
-                    } @else {
-                      {{ s.activo ? 'Activa' : 'Inactiva' }}
-                    }
-                  </td>
+                  <th scope="col">Serie</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Sucursal</th>
+                  <th scope="col" class="text-right">Último</th>
+                  <th scope="col"><span class="sr-only">Estado</span></th>
                 </tr>
-              } @empty {
-                <tr>
-                  <td colspan="5" class="py-4 text-center text-slate-500">
-                    Registre las series de cada sucursal.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody class="divide-y divide-borde">
+                @for (s of series(); track s.serie) {
+                  <tr>
+                    <td class="font-mono">{{ s.serie }}</td>
+                    <td>{{ tipos[s.tipo] }}</td>
+                    <td>{{ s.sucursal ?? '—' }}</td>
+                    <td class="text-right">{{ s.ultimoNumero }}</td>
+                    <td>
+                      @if (puedeSeries()) {
+                        <button type="button" class="btn-enlace" (click)="alternarSerie(s)">
+                          {{ s.activo ? 'Desactivar' : 'Activar' }}
+                        </button>
+                      } @else {
+                        {{ s.activo ? 'Activa' : 'Inactiva' }}
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="py-4 text-center text-texto-suave">
+                      Registre las series de cada sucursal.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
           @if (puedeSeries()) {
             <form
               [formGroup]="serie"
@@ -111,7 +118,7 @@ import { CajaApi } from './caja.api';
 
         <section class="tarjeta space-y-2">
           <h2 class="font-semibold">Cajas</h2>
-          <ul class="divide-y divide-slate-100 text-sm">
+          <ul class="divide-y divide-borde text-sm">
             @for (c of cajas(); track c.id) {
               <li class="flex items-center justify-between gap-2 py-2">
                 <span>
@@ -132,7 +139,7 @@ import { CajaApi } from './caja.api';
                 }
               </li>
             } @empty {
-              <li class="py-4 text-center text-slate-500">Aún no hay cajas.</li>
+              <li class="py-4 text-center text-texto-suave">Aún no hay cajas.</li>
             }
           </ul>
           @if (puedeCajas()) {
@@ -203,6 +210,14 @@ import { CajaApi } from './caja.api';
                   }
                 </select>
               </div>
+              <div>
+                <label for="cf-formato" class="etiqueta">Impresión del comprobante</label>
+                <select id="cf-formato" class="campo" formControlName="formatoImpresion">
+                  @for (f of formatos; track f.valor) {
+                    <option [value]="f.valor">{{ f.texto }}</option>
+                  }
+                </select>
+              </div>
               <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" formControlName="activo" /> Activa
               </label>
@@ -251,7 +266,14 @@ export class ConfiguracionCaja implements OnInit {
     serieNcBoleta: [''],
     serieNcFactura: [''],
     activo: [true],
+    formatoImpresion: ['TICKET_80' as FormatoImpreso],
   });
+  protected readonly formatos: { valor: FormatoImpreso; texto: string }[] = [
+    { valor: 'TICKET_80', texto: 'Ticket 80 mm (impresora térmica)' },
+    { valor: 'TICKET_58', texto: 'Ticket 58 mm (impresora térmica)' },
+    { valor: 'A4', texto: 'Hoja A4' },
+    { valor: 'A5', texto: 'Hoja A5' },
+  ];
   private readonly sucursalCaja = signal('');
 
   ngOnInit(): void {
@@ -325,6 +347,7 @@ export class ConfiguracionCaja implements OnInit {
       serieNcBoleta: c.serieNcBoleta ?? '',
       serieNcFactura: c.serieNcFactura ?? '',
       activo: c.activo,
+      formatoImpresion: c.formatoImpresion,
     });
   }
 
@@ -339,6 +362,7 @@ export class ConfiguracionCaja implements OnInit {
       serieNcBoleta: '',
       serieNcFactura: '',
       activo: true,
+      formatoImpresion: 'TICKET_80',
     });
   }
 
@@ -358,6 +382,7 @@ export class ConfiguracionCaja implements OnInit {
       serieNcBoleta: v.serieNcBoleta || null,
       serieNcFactura: v.serieNcFactura || null,
       activo: v.activo,
+      formatoImpresion: v.formatoImpresion,
     };
     try {
       this.error.set(null);

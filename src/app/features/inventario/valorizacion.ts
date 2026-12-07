@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -10,7 +10,7 @@ import { InventarioApi } from './inventario.api';
 
 @Component({
   selector: 'app-valorizacion',
-  imports: [DecimalPipe, ErrorApi],
+  imports: [DatePipe, DecimalPipe, ErrorApi],
   template: `
     <div class="flex flex-wrap items-end gap-3">
       <div>
@@ -26,11 +26,11 @@ import { InventarioApi } from './inventario.api';
     <app-error-api [problema]="error()" />
     @if (datos(); as d) {
       <p class="tarjeta text-lg">
-        Valor del inventario al {{ d.fecha }}:
+        Valor del inventario al {{ d.fecha | date: 'dd/MM/yyyy' }}:
         <strong>S/ {{ d.total | number: '1.2-2' }}</strong>
       </p>
       <div class="grid gap-4 lg:grid-cols-2">
-        <section class="tarjeta overflow-x-auto p-0 sm:p-0" aria-label="Por almacén">
+        <section class="tarjeta tabla-contenedor p-0 sm:p-0" aria-label="Por almacén">
           <table class="tabla">
             <caption class="px-3 py-2 text-left font-semibold">
               Por almacén
@@ -42,7 +42,7 @@ import { InventarioApi } from './inventario.api';
                 <th scope="col" class="text-right">Valor (S/)</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-borde">
               @for (f of d.porAlmacen; track f.almacen.id) {
                 <tr>
                   <td>{{ f.almacen.codigo }} · {{ f.almacen.nombre }}</td>
@@ -51,13 +51,13 @@ import { InventarioApi } from './inventario.api';
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="3" class="py-4 text-center text-slate-500">Sin stock.</td>
+                  <td colspan="3" class="py-4 text-center text-texto-suave">Sin stock.</td>
                 </tr>
               }
             </tbody>
           </table>
         </section>
-        <section class="tarjeta overflow-x-auto p-0 sm:p-0" aria-label="Por tipo de existencia">
+        <section class="tarjeta tabla-contenedor p-0 sm:p-0" aria-label="Por tipo de existencia">
           <table class="tabla">
             <caption class="px-3 py-2 text-left font-semibold">
               Por tipo de existencia (tabla 5)
@@ -69,7 +69,7 @@ import { InventarioApi } from './inventario.api';
                 <th scope="col" class="text-right">Valor (S/)</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-borde">
               @for (f of d.porTipoExistencia; track f.tipoExistencia) {
                 <tr>
                   <td>{{ f.tipoExistencia }} · {{ tipos[f.tipoExistencia] ?? 'Otros' }}</td>
@@ -78,7 +78,7 @@ import { InventarioApi } from './inventario.api';
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="3" class="py-4 text-center text-slate-500">Sin stock.</td>
+                  <td colspan="3" class="py-4 text-center text-texto-suave">Sin stock.</td>
                 </tr>
               }
             </tbody>

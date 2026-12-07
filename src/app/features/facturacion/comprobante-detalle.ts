@@ -20,12 +20,14 @@ import {
   AfectacionCompra,
   ArchivoComprobante,
   ComprobanteVenta,
+  FormatoImpreso,
   MotivoNotaCredito,
   MotivoNotaDebito,
   SerieComprobante,
 } from '../../core/modelos/api.modelos';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { ErrorApi } from '../../shared/ui/error-api';
+import { Icono } from '../../shared/ui/icono';
 import { hoyEnLima } from '../centros/arbol';
 import { importeVenta, siglaDocumento } from '../ventas/calculo-venta';
 import {
@@ -40,7 +42,15 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
 
 @Component({
   selector: 'app-comprobante-detalle',
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, DecimalPipe, ErrorApi, TransporteGuiaForm],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    DatePipe,
+    DecimalPipe,
+    ErrorApi,
+    Icono,
+    TransporteGuiaForm,
+  ],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -61,7 +71,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
             <p>
               <span [class]="estados[c.estado].clase">{{ estados[c.estado].texto }}</span>
               @if (c.codigoSunat) {
-                <span class="ml-2 text-xs text-slate-600">
+                <span class="ml-2 text-xs text-texto-2">
                   Código {{ c.codigoSunat
                   }}{{ c.descripcionSunat ? ': ' + c.descripcionSunat : '' }}
                 </span>
@@ -69,8 +79,21 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
             </p>
             <p class="flex flex-wrap gap-2">
               @if (enFacturador()) {
+                <a
+                  class="btn-primario"
+                  [href]="url('PDF', 'TICKET_80')"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <app-icono nombre="imprimir" [tamano]="16" /> Ticket
+                </a>
+                <a class="btn-secundario" [href]="url('PDF', 'A4')" target="_blank" rel="noopener"
+                  >PDF A4</a
+                >
                 @for (a of archivos(); track a) {
-                  <a class="btn-secundario" [href]="url(a)" download>{{ a }}</a>
+                  @if (a !== 'PDF') {
+                    <a class="btn-secundario" [href]="url(a)" download>{{ a }}</a>
+                  }
                 }
               }
               @if (puedeEnviar()) {
@@ -86,41 +109,41 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
             </p>
           </div>
           @if (c.observacionesSunat) {
-            <p class="text-xs text-amber-800">Observaciones: {{ c.observacionesSunat }}</p>
+            <p class="text-xs text-aviso-texto">Observaciones: {{ c.observacionesSunat }}</p>
           }
           @if (c.ultimoError) {
-            <p class="text-xs text-red-700">
+            <p class="text-xs text-peligro-texto">
               Último error ({{ c.intentos }} {{ c.intentos === 1 ? 'intento' : 'intentos' }}):
               {{ c.ultimoError }}
             </p>
           }
           @if (c.fechaEnvio) {
-            <p class="text-xs text-slate-500">
+            <p class="text-xs text-texto-suave">
               Enviado el {{ c.fechaEnvio | date: 'dd/MM/yyyy HH:mm' }}
             </p>
           }
           @if (c.baja; as b) {
-            <div class="border-t border-slate-100 pt-2 text-xs" aria-label="Baja ante SUNAT">
+            <div class="border-t border-borde pt-2 text-xs" aria-label="Baja ante SUNAT">
               <p>
                 <span class="font-semibold">{{ bajas[b.tipo] }}:</span>
                 <span [class]="estados[b.estado].clase">{{ estados[b.estado].texto }}</span>
                 · {{ b.motivo }}
                 @if (b.codigoSunat) {
-                  <span class="text-slate-600">
+                  <span class="text-texto-2">
                     · Código {{ b.codigoSunat
                     }}{{ b.descripcionSunat ? ': ' + b.descripcionSunat : '' }}
                   </span>
                 }
               </p>
               @if (b.ultimoError) {
-                <p class="text-red-700">{{ b.ultimoError }}</p>
+                <p class="text-peligro-texto">{{ b.ultimoError }}</p>
               }
               @if (b.nota; as n) {
                 <p>
                   No procedió; se regularizó con la nota de crédito
                   <a
                     [routerLink]="['/facturacion/comprobante', n.id]"
-                    class="font-mono text-marca-700 hover:underline"
+                    class="font-mono text-texto-acento hover:underline"
                     >{{ n.comprobante }}</a
                   >
                 </p>
@@ -139,7 +162,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
               · {{ c.clienteNombre }}
             </p>
             @if (c.clienteDireccion) {
-              <p class="text-xs text-slate-500">{{ c.clienteDireccion }}</p>
+              <p class="text-xs text-texto-suave">{{ c.clienteDireccion }}</p>
             }
           </div>
           <div>
@@ -156,7 +179,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
               <p>
                 <a
                   [routerLink]="['/facturacion/comprobante', r.id]"
-                  class="text-marca-700 hover:underline"
+                  class="text-texto-acento hover:underline"
                 >
                   {{ tipos[r.tipo] }} <span class="font-mono">{{ r.comprobante }}</span>
                 </a>
@@ -184,7 +207,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
                 @for (g of c.guias; track g.id) {
                   <a
                     [routerLink]="['/facturacion/guia', g.id]"
-                    class="font-mono text-marca-700 hover:underline"
+                    class="font-mono text-texto-acento hover:underline"
                   >
                     {{ g.comprobante }}
                   </a>
@@ -199,7 +222,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
                 @for (n of c.notas; track n.id) {
                   <a
                     [routerLink]="['/facturacion/comprobante', n.id]"
-                    class="text-marca-700 hover:underline"
+                    class="text-texto-acento hover:underline"
                   >
                     {{ tipos[n.tipo] }} <span class="font-mono">{{ n.comprobante }}</span>
                   </a>
@@ -208,7 +231,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
             </div>
           }
         </section>
-        <div class="tarjeta overflow-x-auto p-0 sm:p-0">
+        <div class="tarjeta tabla-contenedor p-0 sm:p-0">
           <table class="tabla">
             <thead>
               <tr>
@@ -219,7 +242,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
                 <th scope="col" class="text-right">Total</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-borde">
               @for (l of c.lineas; track $index) {
                 <tr>
                   <td class="font-mono">{{ l.codigo }}</td>
@@ -248,7 +271,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
           <dt class="font-semibold">Total</dt>
           <dd class="text-right font-semibold">S/ {{ c.total | number: '1.2-2' }}</dd>
         </dl>
-        <p class="text-xs text-slate-500">Emitido por {{ c.creadoPor ?? '—' }}</p>
+        <p class="text-xs text-texto-suave">Emitido por {{ c.creadoPor ?? '—' }}</p>
         @if (c.tipo === 'NOTA_DEBITO' && c.fechaVencimiento) {
           <p class="text-sm">
             Queda por cobrar al cliente hasta el {{ c.fechaVencimiento | date: 'dd/MM/yyyy' }}
@@ -269,7 +292,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
               aria-label="Nota de débito"
             >
               <h2 class="font-semibold">Nota de débito</h2>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-texto-suave">
                 Cobra un cargo posterior sobre este comprobante. El total queda como cuenta por
                 cobrar del cliente.
               </p>
@@ -312,77 +335,79 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
                   />
                 </div>
               </div>
-              <table class="tabla" formArrayName="lineas">
-                <thead>
-                  <tr>
-                    <th scope="col">Concepto</th>
-                    <th scope="col" class="text-right">Cantidad</th>
-                    <th scope="col" class="text-right">Precio</th>
-                    <th scope="col">Afectación</th>
-                    <th scope="col" class="text-right">Total</th>
-                    <th scope="col"><span class="sr-only">Acciones</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (l of nota.controls.lineas.controls; track l; let i = $index) {
-                    <tr [formGroupName]="i">
-                      <td>
-                        <label [for]="'nd-concepto-' + i" class="sr-only">Concepto</label>
-                        <input
-                          [id]="'nd-concepto-' + i"
-                          class="campo"
-                          formControlName="descripcion"
-                        />
-                      </td>
-                      <td>
-                        <label [for]="'nd-cantidad-' + i" class="sr-only">Cantidad</label>
-                        <input
-                          [id]="'nd-cantidad-' + i"
-                          type="number"
-                          min="0.0001"
-                          class="campo w-20 text-right"
-                          formControlName="cantidad"
-                        />
-                      </td>
-                      <td>
-                        <label [for]="'nd-precio-' + i" class="sr-only">Precio</label>
-                        <input
-                          [id]="'nd-precio-' + i"
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          class="campo w-24 text-right"
-                          formControlName="precioUnitario"
-                        />
-                      </td>
-                      <td>
-                        <label [for]="'nd-afectacion-' + i" class="sr-only">Afectación</label>
-                        <select
-                          [id]="'nd-afectacion-' + i"
-                          class="campo"
-                          formControlName="afectacion"
-                        >
-                          <option value="GRAVADO">Gravado (con IGV)</option>
-                          <option value="EXONERADO">Exonerado</option>
-                          <option value="INAFECTO">Inafecto</option>
-                        </select>
-                      </td>
-                      <td class="text-right">{{ importesNota()[i]?.total | number: '1.2-2' }}</td>
-                      <td>
-                        @if (nota.controls.lineas.length > 1) {
-                          <button
-                            type="button"
-                            class="btn-enlace"
-                            (click)="nota.controls.lineas.removeAt(i)"
-                          >
-                            Quitar
-                          </button>
-                        }
-                      </td>
+              <div class="tabla-contenedor">
+                <table class="tabla" formArrayName="lineas">
+                  <thead>
+                    <tr>
+                      <th scope="col">Concepto</th>
+                      <th scope="col" class="text-right">Cantidad</th>
+                      <th scope="col" class="text-right">Precio</th>
+                      <th scope="col">Afectación</th>
+                      <th scope="col" class="text-right">Total</th>
+                      <th scope="col"><span class="sr-only">Acciones</span></th>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (l of nota.controls.lineas.controls; track l; let i = $index) {
+                      <tr [formGroupName]="i">
+                        <td>
+                          <label [for]="'nd-concepto-' + i" class="sr-only">Concepto</label>
+                          <input
+                            [id]="'nd-concepto-' + i"
+                            class="campo"
+                            formControlName="descripcion"
+                          />
+                        </td>
+                        <td>
+                          <label [for]="'nd-cantidad-' + i" class="sr-only">Cantidad</label>
+                          <input
+                            [id]="'nd-cantidad-' + i"
+                            type="number"
+                            min="0.0001"
+                            class="campo w-20 text-right"
+                            formControlName="cantidad"
+                          />
+                        </td>
+                        <td>
+                          <label [for]="'nd-precio-' + i" class="sr-only">Precio</label>
+                          <input
+                            [id]="'nd-precio-' + i"
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            class="campo w-24 text-right"
+                            formControlName="precioUnitario"
+                          />
+                        </td>
+                        <td>
+                          <label [for]="'nd-afectacion-' + i" class="sr-only">Afectación</label>
+                          <select
+                            [id]="'nd-afectacion-' + i"
+                            class="campo"
+                            formControlName="afectacion"
+                          >
+                            <option value="GRAVADO">Gravado (con IGV)</option>
+                            <option value="EXONERADO">Exonerado</option>
+                            <option value="INAFECTO">Inafecto</option>
+                          </select>
+                        </td>
+                        <td class="text-right">{{ importesNota()[i]?.total | number: '1.2-2' }}</td>
+                        <td>
+                          @if (nota.controls.lineas.length > 1) {
+                            <button
+                              type="button"
+                              class="btn-enlace"
+                              (click)="nota.controls.lineas.removeAt(i)"
+                            >
+                              Quitar
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
               <p class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <button type="button" class="btn-enlace" (click)="agregarCargo()">
                   Agregar concepto
@@ -411,7 +436,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from './transporte-guia
           } @else {
             <form [formGroup]="guia" (ngSubmit)="emitirGuia()" class="tarjeta space-y-3" novalidate>
               <h2 class="font-semibold">Guía de remisión de la venta</h2>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-texto-suave">
                 Sale del establecimiento de la venta con lo vendido (sin lo devuelto) hacia la
                 dirección del cliente.
               </p>
@@ -564,8 +589,8 @@ export class ComprobanteDetalle implements OnInit {
     void this.cargar();
   }
 
-  protected url(tipo: ArchivoComprobante): string {
-    return this.api.urlArchivo(this.id(), tipo);
+  protected url(tipo: ArchivoComprobante, formato: FormatoImpreso = 'A4'): string {
+    return this.api.urlArchivo(this.id(), tipo, formato);
   }
 
   protected motivo(c: ComprobanteVenta): string {

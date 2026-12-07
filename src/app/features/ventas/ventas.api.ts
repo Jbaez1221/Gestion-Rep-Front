@@ -125,6 +125,11 @@ export class VentasApi {
     return `${BASE}/cotizaciones/${id}/excel`;
   }
 
+  /** La cotización en PDF con el membrete, para imprimirla o enviarla. */
+  cotizacionPdf(id: string): string {
+    return `${BASE}/cotizaciones/${id}/pdf`;
+  }
+
   cotizacion(id: string): Observable<Cotizacion> {
     return this.http.get<Cotizacion>(`${BASE}/cotizaciones/${id}`);
   }

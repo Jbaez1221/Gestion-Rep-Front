@@ -1,4 +1,4 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,6 +16,7 @@ import { SesionService } from '../../core/auth/sesion.service';
 import { Problema, aProblema } from '../../core/http/problema';
 import { Centro, Imputacion, Moneda, Pagina, TipoImputacion } from '../../core/modelos/api.modelos';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
+import { DialogosService } from '../../shared/ui/dialogos';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { Paginador } from '../../shared/ui/paginador';
 import { MESES, hoyEnLima } from './arbol';
@@ -23,11 +24,12 @@ import { CentrosApi } from './centros.api';
 
 @Component({
   selector: 'app-imputaciones',
-  imports: [ReactiveFormsModule, CurrencyPipe, DecimalPipe, ErrorApi, Paginador],
+  imports: [DatePipe, ReactiveFormsModule, CurrencyPipe, DecimalPipe, ErrorApi, Paginador],
   templateUrl: './imputaciones.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Imputaciones implements OnInit {
+  private readonly dialogos = inject(DialogosService);
   private readonly api = inject(CentrosApi);
   private readonly avisos = inject(NotificacionesService);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -164,9 +166,12 @@ export class Imputaciones implements OnInit {
   }
 
   protected async extornar(i: Imputacion): Promise<void> {
-    const glosa = window.prompt(
-      'Motivo del extorno (revertirá la imputación completa con montos negativos):',
-    );
+    const glosa = await this.dialogos.pedirTexto({
+      titulo: 'Extornar imputación',
+      mensaje: 'Revertirá la imputación completa con montos negativos.',
+      aceptar: 'Extornar',
+      peligro: true,
+    });
     if (!glosa?.trim()) {
       return;
     }
