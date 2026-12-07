@@ -1,6 +1,36 @@
 <div class="space-y-4">
   <app-error-api [problema]="error()" />
 
+  @if (ultimoCierre(); as s) {
+    <div
+      class="rounded-md border border-exito/40 bg-exito-suave p-3 text-sm text-exito-texto"
+      role="status"
+    >
+      Caja <span class="font-mono font-semibold">{{ s.numero }}</span> cerrada.
+      @if (s.diferencia) {
+        {{ s.diferencia < 0 ? 'Faltante' : 'Sobrante' }}: S/
+        {{ (s.diferencia < 0 ? -s.diferencia : s.diferencia) | number: '1.2-2' }}.
+      } @else {
+        El efectivo cuadra.
+      }
+      <span class="mt-2 flex flex-wrap gap-2">
+        <a class="btn-primario" [href]="urlArqueo(s, 'A4')" target="_blank" rel="noopener">
+          <app-icono nombre="imprimir" [tamano]="16" />
+          Imprimir arqueo
+        </a>
+        @if (s.formatoImpresion.startsWith('TICKET')) {
+          <a
+            class="btn-secundario"
+            [href]="urlArqueo(s, s.formatoImpresion)"
+            target="_blank"
+            rel="noopener"
+            >Arqueo en ticket</a
+          >
+        }
+      </span>
+    </div>
+  }
+
   @if (ultimoCobro(); as c) {
     <div
       class="rounded-md border border-exito/40 bg-exito-suave p-3 text-sm text-exito-texto"
@@ -14,6 +44,62 @@
       }
       @if (creditoDe(c) > 0) {
         <span>Al crédito: S/ {{ creditoDe(c) | number: '1.2-2' }}.</span>
+      }
+      <span class="mt-2 flex flex-wrap gap-2">
+        <a
+          #imprimir
+          class="btn-primario"
+          [href]="urlImpresion(c.comprobanteId, formatoCaja())"
+          target="_blank"
+          rel="noopener"
+        >
+          <app-icono nombre="imprimir" [tamano]="16" />
+          Imprimir {{ formatoCaja().startsWith('TICKET') ? 'ticket' : 'comprobante' }}
+        </a>
+        @if (formatoCaja() !== 'A4') {
+          <a
+            class="btn-secundario"
+            [href]="urlImpresion(c.comprobanteId, 'A4')"
+            target="_blank"
+            rel="noopener"
+            >PDF A4</a
+          >
+        }
+      </span>
+    </div>
+  }
+
+  @if (ultimaDevolucion(); as d) {
+    <div
+      class="rounded-md border border-exito/40 bg-exito-suave p-3 text-sm text-exito-texto"
+      role="status"
+    >
+      @if (d.notaId) {
+        Nota de crédito <span class="font-mono font-semibold">{{ d.nota }}</span> emitida por S/
+        {{ d.total | number: '1.2-2' }} sobre {{ d.comprobante }}.
+        <span class="mt-2 flex flex-wrap gap-2">
+          <a
+            class="btn-primario"
+            [href]="urlImpresion(d.notaId, formatoCaja())"
+            target="_blank"
+            rel="noopener"
+          >
+            <app-icono nombre="imprimir" [tamano]="16" />
+            Imprimir nota de crédito
+          </a>
+          @if (formatoCaja() !== 'A4') {
+            <a
+              class="btn-secundario"
+              [href]="urlImpresion(d.notaId, 'A4')"
+              target="_blank"
+              rel="noopener"
+              >PDF A4</a
+            >
+          }
+        </span>
+      } @else {
+        Baja de <span class="font-mono font-semibold">{{ d.comprobante }}</span> pedida a SUNAT por
+        S/ {{ d.total | number: '1.2-2' }}.
       }
     </div>
   }
@@ -53,7 +139,10 @@
     <div class="grid gap-4 xl:grid-cols-[1fr_24rem]">
       <section class="tarjeta space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <nav class="flex gap-1 border-b border-borde" aria-label="Qué cobrar">
+          <nav
+            class="relative flex max-w-full gap-1 overflow-x-auto border-b border-borde"
+            aria-label="Qué cobrar"
+          >
             <button
               type="button"
               class="pestana"
@@ -102,7 +191,7 @@
         @if (seccion() === 'abonos') {
           <app-abono-caja [sesionId]="s.id" (registrado)="actualizar()" />
         } @else if (seccion() === 'devoluciones') {
-          <app-devolucion-caja [sesionId]="s.id" (registrado)="actualizar()" />
+          <app-devolucion-caja [sesionId]="s.id" (registrado)="devuelto($event)" />
         } @else if (seccion() === 'proveedores') {
           <app-pago-proveedor-caja [sesionId]="s.id" (registrado)="actualizar()" />
         } @else {
@@ -233,10 +322,11 @@
               <button
                 type="button"
                 class="btn-primario"
-                [disabled]="falta() > 0"
+                [disabled]="falta() > 0 || envioCobro.procesando()"
+                [attr.aria-busy]="envioCobro.procesando()"
                 (click)="cobrar()"
               >
-                Cobrar y emitir
+                {{ envioCobro.procesando() ? 'Emitiendo…' : 'Cobrar y emitir' }}
               </button>
               <button type="button" class="btn-secundario" (click)="cobrando.set(null)">
                 Cancelar
@@ -281,10 +371,23 @@
               placeholder="Gasto menor, retiro a bóveda, sencillo…"
             />
           </div>
-          <button type="submit" class="btn-secundario">Registrar</button>
+          <button
+            type="submit"
+            class="btn-secundario"
+            [disabled]="envioMovimiento.procesando()"
+            [attr.aria-busy]="envioMovimiento.procesando()"
+          >
+            {{ envioMovimiento.procesando() ? 'Registrando…' : 'Registrar' }}
+          </button>
         </form>
 
-        <form [formGroup]="cierre" (ngSubmit)="cerrar()" class="tarjeta space-y-2" novalidate>
+        <!-- Sin envío con Enter: cerrar la caja siempre pasa por el botón y su confirmación. -->
+        <form
+          [formGroup]="cierre"
+          (submit)="$event.preventDefault()"
+          class="tarjeta min-w-0 space-y-2"
+          novalidate
+        >
           <h2 class="font-semibold">Cerrar caja</h2>
           <p class="text-xs text-texto-suave">
             Cuente el efectivo: la diferencia con lo esperado queda registrada.
@@ -311,7 +414,15 @@
             <label for="cj-obs" class="etiqueta">Observación</label>
             <input id="cj-obs" class="campo" formControlName="observacion" />
           </div>
-          <button type="submit" class="btn-secundario">Cerrar caja</button>
+          <button
+            type="button"
+            class="btn-secundario"
+            [disabled]="envioCierre.procesando()"
+            [attr.aria-busy]="envioCierre.procesando()"
+            (click)="cerrar()"
+          >
+            {{ envioCierre.procesando() ? 'Cerrando…' : 'Cerrar caja' }}
+          </button>
         </form>
         <a [routerLink]="['/caja/sesion', s.id]" class="btn-enlace">Ver el detalle del turno</a>
       </div>

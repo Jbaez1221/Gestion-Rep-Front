@@ -121,10 +121,10 @@
         <p class="text-sm text-texto-2">
           {{ t.glosa }} · solicitado por {{ t.creadoPor ?? '—' }}
           @if (t.fechaEnvio) {
-            · enviado el {{ t.fechaEnvio }} por {{ t.enviadoPor }}
+            · enviado el {{ t.fechaEnvio | date: 'dd/MM/yyyy' }} por {{ t.enviadoPor }}
           }
           @if (t.fechaRecepcion) {
-            · recibido el {{ t.fechaRecepcion }} por {{ t.recibidoPor }}
+            · recibido el {{ t.fechaRecepcion | date: 'dd/MM/yyyy' }} por {{ t.recibidoPor }}
           }
         </p>
         @if (t.estado === 'EN_TRANSITO') {
@@ -251,7 +251,7 @@
       </form>
     }
 
-    <div class="overflow-x-auto">
+    <div class="tabla-contenedor">
       <table class="tabla">
         <thead>
           <tr>
@@ -301,7 +301,7 @@
   </section>
 }
 
-<div class="tarjeta overflow-x-auto p-0 sm:p-0">
+<div class="tarjeta tabla-contenedor p-0 sm:p-0">
   <table class="tabla">
     <thead>
       <tr>

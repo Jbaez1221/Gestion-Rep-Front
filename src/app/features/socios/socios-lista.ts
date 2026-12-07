@@ -30,7 +30,10 @@ export const SIGLAS_DOCUMENTO: Record<string, string> = {
           <p class="mt-1 text-sm text-texto-2">Clientes y proveedores, con sus datos de SUNAT.</p>
         </div>
         @if (sesion.tiene(permisos.sociosCrear)) {
-          <a routerLink="nuevo" class="btn-primario">Nuevo socio</a>
+          <div class="flex flex-wrap gap-2">
+            <a routerLink="importar" class="btn-secundario">Importar desde Excel</a>
+            <a routerLink="nuevo" class="btn-primario">Nuevo socio</a>
+          </div>
         }
       </div>
       <form [formGroup]="filtros" (ngSubmit)="buscar(0)" class="barra-filtros">
@@ -65,7 +68,7 @@ export const SIGLAS_DOCUMENTO: Record<string, string> = {
 
       <app-error-api [problema]="error()" />
 
-      <div class="tarjeta overflow-x-auto p-0 sm:p-0">
+      <div class="tarjeta tabla-contenedor p-0 sm:p-0">
         <table class="tabla">
           <thead>
             <tr>

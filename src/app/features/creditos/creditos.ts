@@ -34,5 +34,8 @@ export class CreditosPagina {
     ...(this.sesion.tiene(PERMISOS.creditosPagarLeer)
       ? [{ ruta: 'pagar', texto: 'Por pagar' }]
       : []),
+    ...(this.sesion.tieneAlguno(PERMISOS.creditosAutorizar, PERMISOS.creditosPagarRegistrar)
+      ? [{ ruta: 'carga-inicial', texto: 'Carga inicial' }]
+      : []),
   ]);
 }

@@ -7,6 +7,13 @@ export interface Problema {
   readonly detail?: string;
   readonly codigo?: string;
   readonly requestId?: string;
+  /** Datos inválidos: ruta del campo en lo enviado (p. ej. lineas[0].cantidad) y su error. */
+  readonly errores?: readonly ErrorCampo[];
+}
+
+export interface ErrorCampo {
+  readonly campo: string;
+  readonly mensaje: string;
 }
 
 const SIN_CONEXION: Problema = {
@@ -35,6 +42,7 @@ export function aProblema(error: unknown): Problema {
       title: cuerpo.title,
       detail: cuerpo.detail,
       codigo: cuerpo.codigo,
+      errores: Array.isArray(cuerpo.errores) ? cuerpo.errores : undefined,
       requestId: cuerpo.requestId ?? error.headers.get('X-Request-Id') ?? undefined,
     };
   }

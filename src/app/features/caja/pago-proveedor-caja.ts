@@ -8,6 +8,7 @@ import { CuentaProveedorCaja, PagoProveedorCaja } from '../../core/modelos/api.m
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { CajaApi } from './caja.api';
+import { EnvioUnico } from './envio-unico';
 
 /**
  * Pago en efectivo a proveedores: sale como egreso de la caja. Desde S/ 2,000 el comprobante se
@@ -68,7 +69,14 @@ import { CajaApi } from './caja.api';
                 [formControl]="monto"
               />
             </div>
-            <button type="submit" class="btn-primario">Pagar y registrar egreso</button>
+            <button
+              type="submit"
+              class="btn-primario"
+              [disabled]="envio.procesando()"
+              [attr.aria-busy]="envio.procesando()"
+            >
+              {{ envio.procesando() ? 'Registrando…' : 'Pagar y registrar egreso' }}
+            </button>
             <button type="button" class="btn-secundario" (click)="cuenta.set(null)">
               Cancelar
             </button>
@@ -95,6 +103,7 @@ export class PagoProveedorCajaPanel {
   protected readonly buscado = signal(false);
   protected readonly cuenta = signal<CuentaProveedorCaja | null>(null);
   protected readonly error = signal<Problema | null>(null);
+  protected readonly envio = new EnvioUnico();
 
   protected async buscar(): Promise<void> {
     try {
@@ -110,6 +119,7 @@ export class PagoProveedorCajaPanel {
 
   protected elegir(c: CuentaProveedorCaja): void {
     this.cuenta.set(c);
+    this.envio.reiniciar();
     this.monto.setValue(c.saldo);
   }
 
@@ -121,9 +131,10 @@ export class PagoProveedorCajaPanel {
     }
     try {
       this.error.set(null);
-      const p = await firstValueFrom(
-        this.api.pagarProveedor(this.sesionId(), c.id, Number(this.monto.value)),
+      const p = await this.envio.enviar((clave) =>
+        this.api.pagarProveedor(this.sesionId(), c.id, Number(this.monto.value), clave),
       );
+      if (!p) return;
       this.avisos.exito(
         p.saldo === 0
           ? `Pagado: ${p.comprobante} quedó cancelada.`

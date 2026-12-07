@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -28,7 +28,7 @@ export function sumarDias(fecha: string, dias: number): string {
 
 @Component({
   selector: 'app-lotes-series',
-  imports: [ReactiveFormsModule, DecimalPipe, ErrorApi, Paginador, BuscadorArticulo],
+  imports: [DatePipe, ReactiveFormsModule, DecimalPipe, ErrorApi, Paginador, BuscadorArticulo],
   templateUrl: './lotes-series.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -14,6 +14,11 @@ import { ValorPipe } from './valor.pipe';
   imports: [ErrorApi, Paginador],
   template: `
     <app-error-api [problema]="problema()" />
+    <form>
+      <input id="f-nombre" formcontrolname="nombre" />
+      <input class="cantidad" formcontrolname="cantidad" />
+      <input class="cantidad" formcontrolname="cantidad" />
+    </form>
     <app-paginador [pagina]="pagina()" (cambiar)="ultima.set($event)" />
   `,
 })
@@ -66,6 +71,57 @@ describe('componentes compartidos', () => {
     expect(alerta?.textContent).toContain('rid-1');
   });
 
+  it('ErrorApi lista los datos inválidos con el nombre del campo legible', () => {
+    const fixture = TestBed.createComponent(Anfitrion);
+    fixture.componentInstance.problema.set({
+      status: 400,
+      title: 'Datos inválidos',
+      errores: [
+        { campo: 'lineas[0].precioUnitario', mensaje: 'debe ser mayor que 0' },
+        { campo: 'nombre', mensaje: 'no debe estar vacío' },
+      ],
+    });
+    fixture.detectChanges();
+    const items = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[role="alert"] li'),
+    ).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(items).toEqual([
+      'Línea 1 › precio unitario: debe ser mayor que 0',
+      'Nombre: no debe estar vacío',
+    ]);
+  });
+
+  it('ErrorApi pone cada error bajo su campo y lo quita al corregirlo', () => {
+    const fixture = TestBed.createComponent(Anfitrion);
+    fixture.componentInstance.problema.set({
+      status: 400,
+      title: 'Datos inválidos',
+      errores: [
+        { campo: 'datos.nombre', mensaje: 'no debe estar vacío' },
+        { campo: 'lineas[1].cantidad', mensaje: 'debe ser mayor que 0' },
+        { campo: 'otro', mensaje: 'sin campo en pantalla' },
+      ],
+    });
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    const nombre = html.querySelector<HTMLInputElement>('#f-nombre');
+    const [primera, segunda] = Array.from(html.querySelectorAll<HTMLInputElement>('.cantidad'));
+    expect(nombre?.nextElementSibling?.textContent).toBe('no debe estar vacío');
+    expect(nombre?.getAttribute('aria-invalid')).toBe('true');
+    expect(nombre?.getAttribute('aria-describedby')).toBe(nombre?.nextElementSibling?.id);
+    expect(primera?.nextElementSibling).toBe(segunda);
+    expect(segunda?.nextElementSibling?.textContent).toBe('debe ser mayor que 0');
+    expect(html.querySelectorAll('form .error-campo')).toHaveLength(2);
+
+    nombre?.dispatchEvent(new Event('input'));
+    expect(nombre?.hasAttribute('aria-invalid')).toBe(false);
+    expect(html.querySelectorAll('form .error-campo')).toHaveLength(1);
+
+    fixture.componentInstance.problema.set(null);
+    fixture.detectChanges();
+    expect(html.querySelectorAll('form .error-campo')).toHaveLength(0);
+  });
+
   it('Paginador avanza, retrocede y se deshabilita en los extremos', () => {
     const fixture = TestBed.createComponent(Anfitrion);
     fixture.componentInstance.pagina.set({
@@ -108,6 +164,11 @@ describe('componentes compartidos', () => {
     html.querySelector('button')?.click();
     fixture.detectChanges();
     expect(html.textContent).not.toContain('Guardado');
+
+    servicio.error('No se guardó');
+    fixture.detectChanges();
+    expect(html.querySelector('[role=alert]')?.textContent).toContain('No se guardó');
+    expect(html.querySelector('[role=status]')?.textContent).not.toContain('No se guardó');
   });
 
   it('ValorPipe vuelve legibles los valores del historial', () => {

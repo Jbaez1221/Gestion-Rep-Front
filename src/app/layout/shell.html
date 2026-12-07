@@ -46,7 +46,10 @@
     [class.w-16]="colapsado()"
   >
     <div class="flex h-14 items-center gap-2 px-4" [class.justify-center]="colapsado()">
-      <a routerLink="/inicio" class="flex items-center gap-2 font-semibold text-texto">
+      <a
+        routerLink="/inicio"
+        class="flex min-h-11 items-center gap-2 rounded-md font-semibold text-texto"
+      >
         <span
           class="grid size-8 place-items-center rounded-lg bg-acento text-sm font-bold text-sobre-acento"
           aria-hidden="true"
@@ -93,7 +96,7 @@
           <span class="font-semibold text-texto">Repuestos</span>
           <button
             type="button"
-            class="btn-fantasma px-2"
+            class="btn-icono"
             aria-label="Cerrar el menú"
             (click)="menuAbierto.set(false)"
           >
@@ -111,7 +114,7 @@
     >
       <button
         type="button"
-        class="btn-fantasma px-2 lg:hidden"
+        class="btn-icono lg:hidden"
         aria-label="Abrir el menú"
         aria-controls="menu-principal"
         [attr.aria-expanded]="menuAbierto()"
@@ -144,7 +147,7 @@
 
         <button
           type="button"
-          class="btn-fantasma px-2"
+          class="btn-icono"
           aria-label="Tema de colores"
           [cdkMenuTriggerFor]="menuTema"
         >

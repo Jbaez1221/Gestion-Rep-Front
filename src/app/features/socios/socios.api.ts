@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { API } from '../../core/http/api';
 import { aParametros } from '../../core/http/parametros';
 import {
+  ResultadoCarga,
   CatalogosSocios,
   ConsultaDni,
   ConsultaRuc,
@@ -23,6 +24,7 @@ export interface FiltroSocios {
 }
 
 const BASE = `${API}/socios`;
+export const URL_PLANTILLA_SOCIOS = `${BASE}/importacion/plantilla`;
 
 @Injectable({ providedIn: 'root' })
 export class SociosApi {
@@ -80,5 +82,14 @@ export class SociosApi {
 
   consultarDni(dni: string): Observable<ConsultaDni> {
     return this.http.get<ConsultaDni>(`${BASE}/consulta/dni/${encodeURIComponent(dni.trim())}`);
+  }
+
+  /** Carga inicial de clientes y proveedores; con aplicar=false solo valida. */
+  importar(archivo: File, aplicar: boolean): Observable<ResultadoCarga> {
+    const datos = new FormData();
+    datos.append('archivo', archivo, archivo.name);
+    return this.http.post<ResultadoCarga>(`${BASE}/importacion`, datos, {
+      params: aParametros({ aplicar }),
+    });
   }
 }

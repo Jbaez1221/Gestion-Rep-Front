@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+import { PERMISOS } from '../../core/auth/permisos';
+import { SesionService } from '../../core/auth/sesion.service';
 
 @Component({
   selector: 'app-inventario',
@@ -14,7 +17,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
         </p>
       </div>
       <nav class="flex flex-wrap gap-1 border-b border-borde" aria-label="Secciones de inventario">
-        @for (p of pestanas; track p.ruta) {
+        @for (p of pestanas(); track p.ruta) {
           <a
             [routerLink]="p.ruta"
             routerLinkActive="border-acento text-texto-acento"
@@ -30,7 +33,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Inventario {
-  protected readonly pestanas = [
+  private readonly sesion = inject(SesionService);
+  private readonly fijas = [
     { ruta: 'existencias', texto: 'Existencias' },
     { ruta: 'movimientos', texto: 'Movimientos' },
     { ruta: 'traslados', texto: 'Traslados' },
@@ -40,4 +44,9 @@ export class Inventario {
     { ruta: 'resumen', texto: 'Resumen' },
     { ruta: 'valorizacion', texto: 'Valorización' },
   ];
+  protected readonly pestanas = computed(() =>
+    this.sesion.tiene(PERMISOS.inventarioMover)
+      ? [...this.fijas, { ruta: 'saldos-iniciales', texto: 'Stock inicial' }]
+      : this.fijas,
+  );
 }

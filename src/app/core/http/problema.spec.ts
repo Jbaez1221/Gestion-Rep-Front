@@ -23,6 +23,15 @@ describe('aProblema', () => {
     });
   });
 
+  it('conserva los errores por campo de los datos inválidos', () => {
+    const errores = [{ campo: 'nombre', mensaje: 'no debe estar vacío' }];
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: { status: 400, title: 'Datos inválidos', errores },
+    });
+    expect(aProblema(error).errores).toEqual(errores);
+  });
+
   it('distingue la falta de conexión', () => {
     expect(aProblema(new HttpErrorResponse({ status: 0 })).title).toBe('Sin conexión');
   });

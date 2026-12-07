@@ -134,38 +134,40 @@
                 </form>
               }
             }
-            <table class="tabla">
-              <thead>
-                <tr>
-                  <th scope="col">Artículo</th>
-                  <th scope="col">Unidad</th>
-                  <th scope="col" class="text-right">Precio</th>
-                  <th scope="col"><span class="sr-only">Acciones</span></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-borde">
-                @for (p of precios(); track p.id) {
+            <div class="tabla-contenedor">
+              <table class="tabla">
+                <thead>
                   <tr>
-                    <td class="font-mono">{{ p.articuloCodigo }}</td>
-                    <td>{{ p.unidad }}</td>
-                    <td class="text-right">{{ p.precio | number: '1.2-2' }}</td>
-                    <td>
-                      @if (puedeEditar()) {
-                        <button type="button" class="btn-enlace" (click)="quitarPrecio(p)">
-                          Quitar
-                        </button>
-                      }
-                    </td>
+                    <th scope="col">Artículo</th>
+                    <th scope="col">Unidad</th>
+                    <th scope="col" class="text-right">Precio</th>
+                    <th scope="col"><span class="sr-only">Acciones</span></th>
                   </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="4" class="py-4 text-center text-texto-suave">
-                      Sin precios fijos: todo se calcula con el margen.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody class="divide-y divide-borde">
+                  @for (p of precios(); track p.id) {
+                    <tr>
+                      <td class="font-mono">{{ p.articuloCodigo }}</td>
+                      <td>{{ p.unidad }}</td>
+                      <td class="text-right">{{ p.precio | number: '1.2-2' }}</td>
+                      <td>
+                        @if (puedeEditar()) {
+                          <button type="button" class="btn-enlace" (click)="quitarPrecio(p)">
+                            Quitar
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="py-4 text-center text-texto-suave">
+                        Sin precios fijos: todo se calcula con el margen.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </section>
         }
       </div>

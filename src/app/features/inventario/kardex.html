@@ -54,8 +54,9 @@
         <p class="text-sm text-texto-2">
           <span class="font-mono">{{ k.articulo.codigo }}</span> · {{ k.articulo.descripcion }} ·
           unidad {{ k.articulo.unidad }} · tipo de existencia {{ k.tipoExistencia ?? '—' }} ·
-          {{ k.almacen.codigo }} ({{ k.almacen.sucursal }}) · del {{ k.desde }} al {{ k.hasta }} ·
-          método: promedio ponderado
+          {{ k.almacen.codigo }} ({{ k.almacen.sucursal }}) · del
+          {{ k.desde | date: 'dd/MM/yyyy' }} al {{ k.hasta | date: 'dd/MM/yyyy' }} · método:
+          promedio ponderado
         </p>
       </div>
       <div class="flex gap-2 print:hidden">
@@ -65,7 +66,7 @@
         </button>
       </div>
     </div>
-    <div class="overflow-x-auto">
+    <div class="tabla-contenedor">
       <table class="tabla text-xs">
         <thead>
           <tr>
@@ -97,7 +98,7 @@
           </tr>
           @for (f of k.filas; track $index) {
             <tr [class.text-peligro-texto]="f.anulacion">
-              <td class="whitespace-nowrap">{{ f.fecha }}</td>
+              <td class="whitespace-nowrap">{{ f.fecha | date: 'dd/MM/yyyy' }}</td>
               <td class="font-mono whitespace-nowrap">
                 {{ f.numero }}
                 @if (f.referencia) {

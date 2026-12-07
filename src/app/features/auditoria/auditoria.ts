@@ -10,7 +10,10 @@ import { SesionService } from '../../core/auth/sesion.service';
   template: `
     <section class="space-y-4">
       <h1 class="titulo-pagina">Auditoría</h1>
-      <nav class="flex gap-1 border-b border-borde" aria-label="Secciones de auditoría">
+      <nav
+        class="relative flex max-w-full gap-1 overflow-x-auto border-b border-borde"
+        aria-label="Secciones de auditoría"
+      >
         @if (sesion.tiene(permisos.auditoriaLeer)) {
           <a
             routerLink="cambios"

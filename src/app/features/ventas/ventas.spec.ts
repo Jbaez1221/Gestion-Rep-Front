@@ -220,6 +220,7 @@ function configurar(permisos = TODOS) {
     ),
     cotizacionesExcel: vi.fn(() => '/api/v1/ventas/cotizaciones/excel'),
     cotizacionExcel: vi.fn((id: string) => `/api/v1/ventas/cotizaciones/${id}/excel`),
+    cotizacionPdf: vi.fn((id: string) => `/api/v1/ventas/cotizaciones/${id}/pdf`),
     cotizacion: vi.fn(() => of(COTIZACION)),
     crearCotizacion: vi.fn(() => of(COTIZACION)),
     actualizarCotizacion: vi.fn(() => of(COTIZACION)),
@@ -415,6 +416,7 @@ describe('VentasApi (contrato)', () => {
       '/api/v1/ventas/cotizaciones/excel?estado=VIGENTE',
     );
     expect(api.cotizacionExcel('ct1')).toBe('/api/v1/ventas/cotizaciones/ct1/excel');
+    expect(api.cotizacionPdf('ct1')).toBe('/api/v1/ventas/cotizaciones/ct1/pdf');
     api.cotizaciones({ texto: ' CT ', propios: true, pagina: 1 }).subscribe();
     espera('GET', '/api/v1/ventas/cotizaciones?texto=CT&propios=true&pagina=1');
     api.cotizacion('ct1').subscribe();
@@ -630,12 +632,15 @@ describe('Ventas · cotizaciones', () => {
     const { html, boton, estable } = await crear(PedidoDetalle, { id: 'ct1', modo: 'cotizacion' });
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     expect(html.textContent).toContain('CT-00000001');
-    expect(html.textContent).toContain('2026-11-22');
+    expect(html.textContent).toContain('22/11/2026');
     expect(html.textContent).toContain('no reserva stock');
     expect(html.querySelector<HTMLInputElement>('#pv-validez')?.value).toBe('7');
     expect(html.querySelector<HTMLTextAreaElement>('#pv-condiciones')?.value).toBe('Contado');
     expect(html.querySelector('a[download]')?.getAttribute('href')).toBe(
       '/api/v1/ventas/cotizaciones/ct1/excel',
+    );
+    expect(html.querySelector('a[target=_blank]')?.getAttribute('href')).toBe(
+      '/api/v1/ventas/cotizaciones/ct1/pdf',
     );
     boton('Guardar cotización')?.click();
     await estable();

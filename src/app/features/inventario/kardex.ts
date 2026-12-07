@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -17,7 +17,7 @@ import { InventarioApi, urlExcel } from './inventario.api';
 
 @Component({
   selector: 'app-kardex',
-  imports: [ReactiveFormsModule, DecimalPipe, ErrorApi, BuscadorArticulo],
+  imports: [DatePipe, ReactiveFormsModule, DecimalPipe, ErrorApi, BuscadorArticulo],
   templateUrl: './kardex.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

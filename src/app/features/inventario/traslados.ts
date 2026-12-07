@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -32,6 +32,7 @@ type Accion = 'enviar' | 'recibir' | null;
 @Component({
   selector: 'app-traslados',
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     DecimalPipe,

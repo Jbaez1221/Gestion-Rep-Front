@@ -64,7 +64,7 @@ const TIPOS = {
           <div>
             <p class="etiqueta">Comprobante</p>
             <p class="font-mono">{{ c.comprobante }}</p>
-            <p class="text-xs text-texto-suave">{{ c.compraNumero }}</p>
+            <p class="text-xs text-texto-suave">{{ c.compraNumero ?? 'Del sistema anterior' }}</p>
           </div>
           <div>
             <p class="etiqueta">Emisión · vencimiento</p>

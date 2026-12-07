@@ -3,11 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { Caja, CobroDevolvible, PedidoPendiente, SesionCaja } from '../../core/modelos/api.modelos';
 import { pagina } from '../../testing/datos';
 import { sesionFalsa } from '../../testing/sesion-falsa';
+import { DialogosService } from '../../shared/ui/dialogos';
 import { FacturacionApi } from '../facturacion/facturacion.api';
 import { CajaPagina } from './caja';
 import { CajaOperar } from './caja-operar';
@@ -38,6 +39,7 @@ const CAJA: Caja = {
   serieNcFactura: null,
   activo: true,
   sesionAbierta: null,
+  formatoImpresion: 'TICKET_80',
 };
 
 const SESION: SesionCaja = {
@@ -132,6 +134,7 @@ const SESION: SesionCaja = {
       usuario: 'ana',
     },
   ],
+  formatoImpresion: 'TICKET_80',
 };
 
 const DEVOLVIBLE: CobroDevolvible = {
@@ -201,6 +204,7 @@ function configurar(permisos = TODOS, abierta: SesionCaja | null = SESION) {
     actual: vi.fn(() => of(abierta)),
     abrir: vi.fn(() => of(SESION)),
     sesionesExcel: vi.fn(() => '/api/v1/caja/sesiones/excel'),
+    urlArqueo: vi.fn((id: string, formato = 'A4') => `/arqueo/${id}?formato=${formato}`),
     sesiones: vi.fn(() =>
       of(
         pagina([
@@ -349,7 +353,12 @@ function configurar(permisos = TODOS, abierta: SesionCaja | null = SESION) {
     ),
     crearSerie: vi.fn(() => of({})),
     estadoSerie: vi.fn(() => of({})),
+    urlArchivo: vi.fn(
+      (id: string, tipo: string, formato: string) =>
+        `/api/v1/facturacion/comprobantes/${id}/archivos/${tipo}?formato=${formato}`,
+    ),
   };
+  const dialogos = { confirmar: vi.fn(() => Promise.resolve(true)) };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -357,9 +366,10 @@ function configurar(permisos = TODOS, abierta: SesionCaja | null = SESION) {
         .proveedor,
       { provide: CajaApi, useValue: api },
       { provide: FacturacionApi, useValue: facturacion },
+      { provide: DialogosService, useValue: dialogos },
     ],
   });
-  return { api, facturacion };
+  return { api, facturacion, dialogos };
 }
 
 async function crear<T>(componente: Type<T>, entradas: Record<string, unknown> = {}) {
@@ -392,12 +402,17 @@ describe('CajaApi (contrato)', () => {
     const api = TestBed.inject(CajaApi);
     expect(api.sesionesExcel()).toBe('/api/v1/caja/sesiones/excel');
     expect(api.sesionesExcel('c1')).toBe('/api/v1/caja/sesiones/excel?cajaId=c1');
+    expect(api.urlArqueo('se1')).toBe('/api/v1/caja/sesiones/se1/arqueo?formato=A4');
+    expect(api.urlArqueo('se1', 'TICKET_80')).toBe(
+      '/api/v1/caja/sesiones/se1/arqueo?formato=TICKET_80',
+    );
     const http = TestBed.inject(HttpTestingController);
     const espera = (metodo: string, url: string, cuerpo?: unknown, status = 200) => {
       const r = http.expectOne((x) => x.urlWithParams === url);
       expect(r.request.method).toBe(metodo);
       if (cuerpo !== undefined) expect(r.request.body).toEqual(cuerpo);
       r.flush(status === 204 ? null : {}, { status, statusText: 'OK' });
+      return r.request.headers.get('Idempotency-Key');
     };
     let actual: unknown = 'sin respuesta';
     api.actual().subscribe((s) => (actual = s));
@@ -417,34 +432,42 @@ describe('CajaApi (contrato)', () => {
     espera('GET', '/api/v1/caja/sesiones/se1');
     api.pendientes('se1').subscribe();
     espera('GET', '/api/v1/caja/sesiones/se1/pendientes');
-    api.cobrar('se1', 'p1', []).subscribe();
-    espera('POST', '/api/v1/caja/sesiones/se1/cobros', {
-      pedidoId: 'p1',
-      pagos: [],
-      autorizarCredito: false,
-    });
+    api.cobrar('se1', 'p1', [], false, 'k1').subscribe();
+    expect(
+      espera('POST', '/api/v1/caja/sesiones/se1/cobros', {
+        pedidoId: 'p1',
+        pagos: [],
+        autorizarCredito: false,
+      }),
+    ).toBe('k1');
     api.cuentas('se1', ' taller ').subscribe();
     espera('GET', '/api/v1/caja/sesiones/se1/cuentas?texto=taller');
     api.cuentas('se1', ' ').subscribe();
     espera('GET', '/api/v1/caja/sesiones/se1/cuentas');
-    api.abonar('se1', 'cc1', []).subscribe();
-    espera('POST', '/api/v1/caja/sesiones/se1/abonos', { cuentaId: 'cc1', pagos: [] });
+    api.abonar('se1', 'cc1', [], 'k2').subscribe();
+    expect(espera('POST', '/api/v1/caja/sesiones/se1/abonos', { cuentaId: 'cc1', pagos: [] })).toBe(
+      'k2',
+    );
     api.devolvible('se1', ' B001-1 ').subscribe();
     espera('GET', '/api/v1/caja/sesiones/se1/devolucion?comprobante=B001-1');
-    api.devolver('se1', {} as never).subscribe();
-    espera('POST', '/api/v1/caja/sesiones/se1/devoluciones');
+    api.devolver('se1', {} as never, 'k3').subscribe();
+    expect(espera('POST', '/api/v1/caja/sesiones/se1/devoluciones')).toBe('k3');
     api.proveedores('se1', ' dist ').subscribe();
     espera('GET', '/api/v1/caja/sesiones/se1/proveedores?texto=dist');
     api.proveedores('se1', '').subscribe();
     espera('GET', '/api/v1/caja/sesiones/se1/proveedores');
-    api.pagarProveedor('se1', 'cp1', 50).subscribe();
-    espera('POST', '/api/v1/caja/sesiones/se1/pagos-proveedor', { cuentaId: 'cp1', monto: 50 });
-    api.movimiento('se1', 'EGRESO', 5, 'x').subscribe();
-    espera('POST', '/api/v1/caja/sesiones/se1/movimientos', {
-      tipo: 'EGRESO',
-      monto: 5,
-      motivo: 'x',
-    });
+    api.pagarProveedor('se1', 'cp1', 50, 'k4').subscribe();
+    expect(
+      espera('POST', '/api/v1/caja/sesiones/se1/pagos-proveedor', { cuentaId: 'cp1', monto: 50 }),
+    ).toBe('k4');
+    api.movimiento('se1', 'EGRESO', 5, 'x', 'k5').subscribe();
+    expect(
+      espera('POST', '/api/v1/caja/sesiones/se1/movimientos', {
+        tipo: 'EGRESO',
+        monto: 5,
+        motivo: 'x',
+      }),
+    ).toBe('k5');
     api.cerrar('se1', 100, null).subscribe();
     espera('POST', '/api/v1/caja/sesiones/se1/cerrar', { efectivoContado: 100, observacion: null });
     http.verify();
@@ -468,16 +491,13 @@ describe('Caja', () => {
     ]);
   });
 
-  it('abre la caja eligiendo una libre', async () => {
+  it('abre la caja: con una sola libre ya viene elegida', async () => {
     const { api } = configurar(TODOS, null);
     const { html, boton, escribir, estable } = await crear(CajaOperar);
     expect([...html.querySelectorAll('#cj-caja option')].map((o) => o.textContent?.trim())).toEqual(
       ['Elija…', 'Caja 1 (C1)'],
     );
-    boton('Abrir')?.click();
-    await estable();
-    expect(api.abrir).not.toHaveBeenCalled();
-    escribir('#cj-caja', 'cj1');
+    expect(html.querySelector<HTMLSelectElement>('#cj-caja')?.value).toBe('cj1');
     escribir('#cj-monto-apertura', '100');
     boton('Abrir')?.click();
     await estable();
@@ -513,13 +533,43 @@ describe('Caja', () => {
         { medio: 'TARJETA', monto: 20, referencia: 'OP-1' },
       ],
       false,
+      expect.any(String),
     );
     expect(html.textContent).toContain('F001-00000001');
     expect(html.textContent).toContain('Vuelto: S/ 6.80');
+    const imprimir = [...html.querySelectorAll('a')].find((a) =>
+      a.textContent?.includes('Imprimir ticket'),
+    );
+    expect(imprimir?.getAttribute('href')).toContain('archivos/PDF?formato=TICKET_80');
+    expect(imprimir?.getAttribute('target')).toBe('_blank');
+    await new Promise((r) => setTimeout(r));
+    expect(document.activeElement).toBe(imprimir);
+  });
+
+  it('no cobra dos veces con doble clic y reintenta con la misma clave', async () => {
+    const { api } = configurar();
+    const respuesta = new Subject<never>();
+    api.cobrar.mockReturnValueOnce(respuesta);
+    const { boton, estable } = await crear(CajaOperar);
+    boton('Cobrar')?.click();
+    await estable();
+    boton('Cobrar y emitir')?.click();
+    await estable();
+    expect(boton('Emitiendo…')?.disabled).toBe(true);
+    boton('Emitiendo…')?.click();
+    await estable();
+    expect(api.cobrar).toHaveBeenCalledTimes(1);
+    respuesta.error(new Error('corte'));
+    await estable();
+    boton('Cobrar y emitir')?.click();
+    await estable();
+    expect(api.cobrar).toHaveBeenCalledTimes(2);
+    const clave = (llamada: number) => (api.cobrar.mock.calls[llamada] as unknown[])[4];
+    expect(clave(1)).toBe(clave(0));
   });
 
   it('registra movimientos, cierra con arqueo y muestra errores', async () => {
-    const { api } = configurar();
+    const { api, dialogos } = configurar();
     const { html, boton, escribir, estable } = await crear(CajaOperar);
     boton('Registrar')?.click();
     await estable();
@@ -528,7 +578,7 @@ describe('Caja', () => {
     escribir('#cj-mmotivo', 'Útiles');
     boton('Registrar')?.click();
     await estable();
-    expect(api.movimiento).toHaveBeenCalledWith('se1', 'EGRESO', 20, 'Útiles');
+    expect(api.movimiento).toHaveBeenCalledWith('se1', 'EGRESO', 20, 'Útiles', expect.any(String));
     escribir('#cj-contado', '123');
     await estable();
     expect(html.textContent).toContain('Faltante: S/ 0.20');
@@ -538,9 +588,31 @@ describe('Caja', () => {
     escribir('#cj-contado', '123.2');
     await estable();
     expect(html.textContent).toContain('Cuadra.');
+    const contado = html.querySelector<HTMLInputElement>('#cj-contado');
+    contado?.form?.requestSubmit();
+    await estable();
+    expect(dialogos.confirmar).not.toHaveBeenCalled();
+    dialogos.confirmar.mockResolvedValueOnce(false);
+    boton('Cerrar caja')?.click();
+    await estable();
+    expect(dialogos.confirmar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mensaje: expect.stringMatching(
+          /Esperado S\/ 123\.20 · contado S\/ 123\.20\. Cuadra\. Queda 1 pedido por cobrar/,
+        ),
+        peligro: true,
+      }),
+    );
+    expect(api.cerrar).not.toHaveBeenCalled();
     boton('Cerrar caja')?.click();
     await estable();
     expect(api.cerrar).toHaveBeenCalledWith('se1', 123.2, null);
+    const arqueo = Array.from(html.querySelectorAll<HTMLAnchorElement>('a')).find((a) =>
+      a.textContent?.includes('Imprimir arqueo'),
+    );
+    expect(arqueo?.getAttribute('href')).toBe('/arqueo/se1?formato=A4');
+    expect(arqueo?.target).toBe('_blank');
+    expect(html.textContent).toContain('Arqueo en ticket');
     api.cobrar.mockReturnValue(throwError(() => new Error('x')));
     boton('Cobrar')?.click();
     await estable();
@@ -565,6 +637,14 @@ describe('Caja', () => {
     expect(detalle.html.textContent).toContain('BC01-00000001');
     expect(detalle.html.textContent).toContain('Reembolsado');
     expect(detalle.html.textContent).toContain('a la deuda 10.00');
+    const enlaces = Array.from(
+      detalle.html.querySelectorAll<HTMLAnchorElement>('a[target=_blank]'),
+    );
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
+      '/arqueo/se1?formato=A4',
+      '/arqueo/se1?formato=TICKET_80',
+    ]);
+    expect(detalle.html.textContent).toContain('Imprimir arqueo');
     api.sesion.mockReturnValue(throwError(() => new Error('x')));
     api.sesiones.mockReturnValue(throwError(() => new Error('x')));
     expect(
@@ -612,6 +692,7 @@ describe('Caja', () => {
         serieBoleta: 'B001',
         serieNcBoleta: null,
         serieNcFactura: 'FC01',
+        formatoImpresion: 'TICKET_80',
       }),
     );
     boton('Editar')?.click();
@@ -662,6 +743,7 @@ describe('Caja', () => {
       'p2',
       [{ medio: 'CREDITO', monto: 33.2, referencia: null }],
       true,
+      expect.any(String),
     );
     expect(html.textContent).toContain('Al crédito: S/ 33.20');
   });
@@ -691,6 +773,7 @@ describe('Caja', () => {
         { medio: 'RETENCION', monto: 24.9, referencia: null },
       ],
       false,
+      expect.any(String),
     );
   });
 
@@ -725,9 +808,12 @@ describe('Caja', () => {
     escribir('#ab-monto', '15');
     boton('Registrar abono')?.click();
     await estable();
-    expect(api.abonar).toHaveBeenCalledWith('se1', 'cc1', [
-      { medio: 'YAPE_PLIN', monto: 15, referencia: 'OP-7' },
-    ]);
+    expect(api.abonar).toHaveBeenCalledWith(
+      'se1',
+      'cc1',
+      [{ medio: 'YAPE_PLIN', monto: 15, referencia: 'OP-7' }],
+      expect.any(String),
+    );
     expect(api.actual).toHaveBeenCalledTimes(2);
 
     api.cuentas.mockReturnValue(of([]));
@@ -770,7 +856,7 @@ describe('Caja', () => {
   });
 
   it('devuelve por ítem o todo lo que queda con nota de crédito', async () => {
-    const { api } = configurar();
+    const { api, dialogos } = configurar();
     const { html, boton, escribir, estable } = await crear(CajaOperar);
     boton('Devoluciones')?.click();
     await estable();
@@ -788,16 +874,34 @@ describe('Caja', () => {
     escribir('#dv-desc', 'No corresponde');
     await estable();
     expect(html.textContent).toContain('S/ 16.60');
+    dialogos.confirmar.mockResolvedValueOnce(false);
     boton('Emitir nota de crédito')?.click();
     await estable();
-    expect(api.devolver).toHaveBeenCalledWith('se1', {
-      cobroId: 'co1',
-      motivo: '07',
-      descripcion: 'No corresponde',
-      lineas: [{ linea: 1, cantidad: 1 }],
-      medioReembolso: 'EFECTIVO',
-    });
+    expect(dialogos.confirmar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mensaje: expect.stringContaining('nota de crédito de B001-00000001 por aprox. S/ 16.60'),
+      }),
+    );
+    expect(api.devolver).not.toHaveBeenCalled();
+    boton('Emitir nota de crédito')?.click();
+    await estable();
+    expect(api.devolver).toHaveBeenCalledWith(
+      'se1',
+      {
+        cobroId: 'co1',
+        motivo: '07',
+        descripcion: 'No corresponde',
+        lineas: [{ linea: 1, cantidad: 1 }],
+        medioReembolso: 'EFECTIVO',
+      },
+      expect.any(String),
+    );
     expect(html.querySelector('#dv-cant-0')).toBeNull();
+    expect(html.textContent).toContain('Nota de crédito BC01-00000001 emitida');
+    expect(
+      html.querySelector('a[href*="/comprobantes/nc1/archivos/PDF"]')?.getAttribute('href'),
+    ).toContain('TICKET_80');
+    expect(html.textContent).toContain('Imprimir nota de crédito');
 
     escribir('#dv-comprobante', 'B001-1');
     boton('Buscar')?.click();
@@ -813,7 +917,14 @@ describe('Caja', () => {
     expect(api.devolver).toHaveBeenLastCalledWith(
       'se1',
       expect.objectContaining({ motivo: '06', lineas: [], medioReembolso: 'TARJETA' }),
+      expect.any(String),
     );
+
+    escribir('#cj-contado', '100');
+    boton('Cerrar caja')?.click();
+    await estable();
+    expect(api.cerrar).toHaveBeenCalled();
+    expect(html.textContent).not.toContain('Imprimir nota de crédito');
   });
 
   it('anula ante SUNAT sin nota de crédito si el comprobante se puede dar de baja', async () => {
@@ -846,7 +957,10 @@ describe('Caja', () => {
     expect(api.devolver).toHaveBeenCalledWith(
       'se1',
       expect.objectContaining({ motivo: '01', descripcion: 'Venta duplicada', lineas: [] }),
+      expect.any(String),
     );
+    expect(html.textContent).toContain('Baja de B001-00000001 pedida a SUNAT');
+    expect(html.textContent).not.toContain('Imprimir nota de crédito');
 
     api.devolvible.mockReturnValue(of(DEVOLVIBLE));
     escribir('#dv-comprobante', 'B001-1');
@@ -917,7 +1031,7 @@ describe('Caja', () => {
     escribir('#pv-monto', '50');
     boton('Pagar y registrar egreso')?.click();
     await estable();
-    expect(api.pagarProveedor).toHaveBeenCalledWith('se1', 'cp1', 50);
+    expect(api.pagarProveedor).toHaveBeenCalledWith('se1', 'cp1', 50, expect.any(String));
     expect(api.actual).toHaveBeenCalledTimes(2);
 
     api.pagarProveedor.mockReturnValue(

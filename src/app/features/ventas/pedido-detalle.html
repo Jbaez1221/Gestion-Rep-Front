@@ -28,8 +28,8 @@
 
   @if (cotizacion(); as c) {
     <p class="text-sm text-texto-2">
-      Emitida el {{ c.fecha }} por {{ c.vendedor }} · válida hasta el
-      <strong>{{ c.validaHasta }}</strong>
+      Emitida el {{ c.fecha | date: 'dd/MM/yyyy' }} por {{ c.vendedor }} · válida hasta el
+      <strong>{{ c.validaHasta | date: 'dd/MM/yyyy' }}</strong>
       @if (c.pedido; as ped) {
         · convertida en el pedido
         <a
@@ -142,7 +142,7 @@
         </p>
       }
 
-      <div class="overflow-x-auto">
+      <div class="tabla-contenedor">
         <table class="tabla">
           <thead>
             <tr>
@@ -238,6 +238,10 @@
             </button>
           }
           @if (cotizacion(); as c) {
+            <a class="btn-secundario" [href]="pdfCotizacion(c.id)" target="_blank" rel="noopener">
+              <app-icono nombre="imprimir" [tamano]="16" />
+              Ver PDF
+            </a>
             <a class="btn-secundario" [href]="excelCotizacion(c.id)" download>Descargar Excel</a>
             @if (c.estado === 'VIGENTE' && sesion.tiene(permisos.ventasPedido)) {
               <button

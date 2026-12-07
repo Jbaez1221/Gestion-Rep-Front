@@ -229,7 +229,7 @@
         <input type="checkbox" formControlName="preciosIncluyenIgv" />
         Los precios incluyen IGV (como en una boleta)
       </label>
-      <div class="overflow-x-auto">
+      <div class="tabla-contenedor">
         <table class="tabla">
           <thead>
             <tr>
@@ -360,7 +360,7 @@
         </table>
       </div>
       <div class="flex flex-wrap items-end gap-3">
-        <div class="min-w-72 flex-1">
+        <div class="min-w-0 flex-1 sm:min-w-72">
           <app-buscador-articulo
             etiqueta="Agregar artículo"
             [excluir]="idsArticulos()"
@@ -456,7 +456,7 @@
           <h2 id="nuevo-articulo-titulo" class="font-semibold text-texto">Nuevo artículo</h2>
           <button
             type="button"
-            class="btn-fantasma px-2"
+            class="btn-icono"
             aria-label="Cerrar sin crear el artículo"
             (click)="creandoArticulo.set(false)"
           >

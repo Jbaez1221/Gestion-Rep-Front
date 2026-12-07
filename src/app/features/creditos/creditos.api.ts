@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { API } from '../../core/http/api';
 import { aParametros, conParametros } from '../../core/http/parametros';
 import {
+  ResultadoCarga,
   CuentaPagar,
   CuentaPagarListado,
   CuentaPorCobrar,
@@ -19,6 +20,10 @@ import {
 } from '../../core/modelos/api.modelos';
 
 const BASE = `${API}/creditos`;
+
+export function urlPlantillaCuentas(tipo: 'cobrar' | 'pagar'): string {
+  return `${BASE}/carga-inicial/${tipo}/plantilla`;
+}
 
 interface FiltroCobrar {
   texto?: string;
@@ -124,6 +129,19 @@ export class CreditosApi {
     return this.http.post<CuentaPagar>(`${BASE}/pagar/cuentas/${id}/detraccion`, {
       constancia,
       fecha,
+    });
+  }
+
+  /** Cuentas pendientes del sistema anterior; con aplicar=false solo valida. */
+  cargarCuentas(
+    tipo: 'cobrar' | 'pagar',
+    archivo: File,
+    aplicar: boolean,
+  ): Observable<ResultadoCarga> {
+    const datos = new FormData();
+    datos.append('archivo', archivo, archivo.name);
+    return this.http.post<ResultadoCarga>(`${BASE}/carga-inicial/${tipo}`, datos, {
+      params: aParametros({ aplicar }),
     });
   }
 }

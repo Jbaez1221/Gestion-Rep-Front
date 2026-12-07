@@ -21,7 +21,7 @@ interface DatosDialogo {
   selector: 'app-dialogo',
   template: `
     <form
-      class="w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-borde bg-superficie p-5 shadow-xl"
+      class="max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-borde bg-superficie p-5 shadow-xl"
       (submit)="aceptar($event)"
       novalidate
     >

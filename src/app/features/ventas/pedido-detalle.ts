@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +38,7 @@ import {
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { DialogosService } from '../../shared/ui/dialogos';
 import { ErrorApi } from '../../shared/ui/error-api';
+import { Icono } from '../../shared/ui/icono';
 import { InventarioApi } from '../inventario/inventario.api';
 import { BuscadorCliente } from './buscador-cliente';
 import {
@@ -57,7 +58,15 @@ import { VentasApi } from './ventas.api';
  */
 @Component({
   selector: 'app-pedido-detalle',
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, ErrorApi, BuscadorCliente],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    DecimalPipe,
+    ErrorApi,
+    BuscadorCliente,
+    Icono,
+  ],
   templateUrl: './pedido-detalle.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -423,6 +432,10 @@ export class PedidoDetalle implements OnInit {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  protected pdfCotizacion(id: string): string {
+    return this.api.cotizacionPdf(id);
   }
 
   protected excelCotizacion(id: string): string {

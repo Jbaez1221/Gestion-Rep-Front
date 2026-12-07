@@ -1,4 +1,4 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,7 +24,7 @@ import { CentrosApi } from './centros.api';
 
 @Component({
   selector: 'app-imputaciones',
-  imports: [ReactiveFormsModule, CurrencyPipe, DecimalPipe, ErrorApi, Paginador],
+  imports: [DatePipe, ReactiveFormsModule, CurrencyPipe, DecimalPipe, ErrorApi, Paginador],
   templateUrl: './imputaciones.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

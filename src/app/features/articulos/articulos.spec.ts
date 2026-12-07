@@ -3,12 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import {
   Articulo,
   ArticuloListado,
   Categoria,
+  Pagina,
   ValoresCategoria,
 } from '../../core/modelos/api.modelos';
 import { pagina } from '../../testing/datos';
@@ -628,6 +629,29 @@ describe('BuscadorArticulo', () => {
     fixture.detectChanges();
     expect(html.querySelector('[role=alert]')).not.toBeNull();
   });
+
+  it('muestra que está buscando y cierra la lista al tocar fuera', async () => {
+    const api = configurar();
+    const respuesta = new Subject<Pagina<ArticuloListado>>();
+    api.listar.mockReturnValue(respuesta);
+    const fixture = TestBed.createComponent(BuscadorArticulo);
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    const busqueda = fixture.componentInstance.buscar('filtro');
+    fixture.detectChanges();
+    expect(html.textContent).toContain('Buscando…');
+    respuesta.next(pagina([LISTADO]));
+    respuesta.complete();
+    await busqueda;
+    fixture.detectChanges();
+    expect(html.textContent).not.toContain('Buscando…');
+    html.querySelector('li button')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    fixture.detectChanges();
+    expect(html.querySelectorAll('li')).toHaveLength(1);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    fixture.detectChanges();
+    expect(html.querySelectorAll('li')).toHaveLength(0);
+  });
 });
 
 describe('CatalogosArticulos', () => {
@@ -1241,5 +1265,17 @@ describe('ArticuloDetalle · dentro de otra pantalla', () => {
     expect(creados).toEqual(['FIL-000009']);
     expect(navegar).not.toHaveBeenCalled();
     expect(inventario.registrar).not.toHaveBeenCalled();
+  });
+
+  it('avisa del código repetido sin enlaces que saquen de la pantalla', async () => {
+    configurar();
+    const { html, escribir, estable } = await crear(ArticuloDetalle, { enDialogo: true });
+    const barra = html.querySelector<HTMLInputElement>('#ar-barra-rapida');
+    escribir('#ar-barra-rapida', '7750001');
+    barra?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await estable();
+    expect(html.textContent).toContain('El código 7750001 ya es de');
+    expect(html.querySelector('.aviso-caja a')).toBeNull();
+    expect(html.textContent).not.toContain('Duplicar');
   });
 });
