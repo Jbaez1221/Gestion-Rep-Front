@@ -2408,3 +2408,42 @@ export interface ReporteComisiones {
   readonly filas: FilaComision[];
   readonly total: number;
 }
+
+// --- Aprobaciones ---
+
+/**
+ * PENDIENTE espera a un supervisor; APROBADA espera que quien la pidió la ejecute (7 días);
+ * EJECUTADA ya surtió efecto.
+ */
+export type EstadoAprobacion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'EJECUTADA' | 'CANCELADA';
+
+export type TipoAprobacion = 'DESCUENTO' | 'ORDEN_COMPRA' | 'AJUSTE_INVENTARIO' | 'DEVOLUCION';
+
+/** Operación guardada tal como se pidió (método, ruta y cuerpo), que se repite al ejecutarla. */
+export interface SolicitudAprobacion {
+  readonly id: string;
+  readonly numero: string;
+  readonly tipo: TipoAprobacion;
+  readonly estado: EstadoAprobacion;
+  readonly sucursalId: string | null;
+  readonly monto: number | null;
+  readonly resumen: string;
+  readonly documentoNumero: string | null;
+  readonly metodo: string;
+  readonly ruta: string;
+  readonly cuerpo: string | null;
+  readonly solicitante: string;
+  readonly fechaSolicitud: string;
+  readonly resueltoPor: string | null;
+  readonly fechaResolucion: string | null;
+  readonly motivo: string | null;
+  readonly fechaEjecucion: string | null;
+  readonly vencida: boolean;
+  readonly propia: boolean;
+  readonly puedeAprobar: boolean;
+}
+
+export interface PendientesAprobacion {
+  readonly porAprobar: number;
+  readonly aprobadasPorEjecutar: number;
+}
