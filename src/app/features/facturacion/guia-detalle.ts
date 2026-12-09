@@ -16,6 +16,7 @@ import { SesionService } from '../../core/auth/sesion.service';
 import { Problema, aProblema } from '../../core/http/problema';
 import { ArchivoComprobante, GuiaRemision } from '../../core/modelos/api.modelos';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
+import { DialogosService } from '../../shared/ui/dialogos';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { siglaDocumento } from '../ventas/calculo-venta';
 import { ESTADO_COMPROBANTE, MODALIDAD_TRANSPORTE, MOTIVO_TRASLADO } from './etiquetas';
@@ -65,8 +66,19 @@ import { FacturacionApi } from './facturacion.api';
                   Enviar ahora
                 </button>
               }
+              @if (puedeDarDeBaja()) {
+                <button type="button" class="btn-secundario" (click)="darDeBaja()">
+                  Registrar baja
+                </button>
+              }
             </p>
           </div>
+          @if (g.bajaMotivo) {
+            <p class="text-xs text-peligro-texto">
+              Dada de baja en SUNAT el {{ g.bajaFecha | date: 'dd/MM/yyyy' }} por
+              {{ g.bajaUsuario }}: {{ g.bajaMotivo }}
+            </p>
+          }
           @if (g.observacionesSunat) {
             <p class="text-xs text-aviso-texto">Observaciones: {{ g.observacionesSunat }}</p>
           }
@@ -197,6 +209,7 @@ export class GuiaDetalle implements OnInit {
   private readonly api = inject(FacturacionApi);
   private readonly sesion = inject(SesionService);
   private readonly avisos = inject(NotificacionesService);
+  private readonly dialogos = inject(DialogosService);
   protected readonly sigla = siglaDocumento;
   protected readonly estados = ESTADO_COMPROBANTE;
   protected readonly motivos = MOTIVO_TRASLADO;
@@ -208,7 +221,13 @@ export class GuiaDetalle implements OnInit {
 
   protected readonly enFacturador = computed(() => {
     const e = this.guia()?.estado;
-    return e === 'ENVIADO' || e === 'ACEPTADO' || e === 'OBSERVADO' || e === 'RECHAZADO';
+    return (
+      e === 'ENVIADO' ||
+      e === 'ACEPTADO' ||
+      e === 'OBSERVADO' ||
+      e === 'RECHAZADO' ||
+      e === 'ANULADO'
+    );
   });
   protected readonly archivos = computed<ArchivoComprobante[]>(() =>
     this.guia()?.estado === 'ENVIADO' ? ['PDF', 'XML'] : ['PDF', 'XML', 'CDR'],
@@ -218,6 +237,11 @@ export class GuiaDetalle implements OnInit {
     return (
       (e === 'PENDIENTE_ENVIO' || e === 'ERROR') && this.sesion.tiene(PERMISOS.facturacionEnviar)
     );
+  });
+
+  protected readonly puedeDarDeBaja = computed(() => {
+    const e = this.guia()?.estado;
+    return (e === 'ACEPTADO' || e === 'OBSERVADO') && this.sesion.tiene(PERMISOS.facturacionGuia);
   });
 
   ngOnInit(): void {
@@ -239,6 +263,28 @@ export class GuiaDetalle implements OnInit {
       this.error.set(aProblema(e));
     } finally {
       this.enviando.set(false);
+    }
+  }
+
+  /** SUNAT no recibe la baja por servicio web: se hace en Operaciones en Línea y aquí se registra. */
+  protected async darDeBaja(): Promise<void> {
+    const g = this.guia();
+    if (!g) return;
+    const motivo = await this.dialogos.pedirTexto({
+      titulo: `Registrar la baja de ${g.guia}`,
+      mensaje:
+        'Primero dé de baja la guía en SUNAT Operaciones en Línea (solo si el traslado no empezó). ' +
+        'Aquí queda registrado y la guía deja de sustentar el traslado.',
+      aceptar: 'Registrar baja',
+      peligro: true,
+    });
+    if (!motivo) return;
+    try {
+      this.error.set(null);
+      this.guia.set(await firstValueFrom(this.api.bajaGuia(g.id, motivo)));
+      this.avisos.exito(`${g.guia}: baja registrada.`);
+    } catch (e) {
+      this.error.set(aProblema(e));
     }
   }
 
