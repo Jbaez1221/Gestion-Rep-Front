@@ -60,6 +60,8 @@ const CUENTA: CuentaPagar = {
   detraccionConstancia: null,
   detraccionFecha: null,
   detraccionVence: '2026-11-07',
+  percepcionSoles: 23.6,
+  percepcionMoneda: 23.6,
   pagos: [
     {
       id: 'p1',
@@ -294,6 +296,7 @@ describe('Cuentas por pagar', () => {
     expect(html.textContent).toContain('Deposite la detracción');
     expect(html.textContent).toContain('Anulación de nota');
     expect(html.textContent).toContain('cta. 00-123-456789');
+    expect(html.textContent).toContain('Incluida en el saldo');
     expect(html.querySelector<HTMLInputElement>('#pp-monto')?.value).toBe('1038');
     boton('Registrar pago')?.click();
     await estable();

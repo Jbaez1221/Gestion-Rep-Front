@@ -104,6 +104,15 @@ const TIPOS = {
               </p>
             </div>
           }
+          @if (c.percepcionSoles !== null) {
+            <div>
+              <p class="etiqueta">Percepción</p>
+              <p>
+                S/ {{ c.percepcionSoles | number: '1.2-2' }}
+                <span class="block text-xs text-texto-suave">Incluida en el saldo</span>
+              </p>
+            </div>
+          }
         </section>
 
         <div class="grid gap-4 lg:grid-cols-[1fr_22rem]">

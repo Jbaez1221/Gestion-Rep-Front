@@ -124,6 +124,10 @@ export class CompraRegistro implements OnInit {
     almacenId: [''],
     motivoNota: [''],
     detraccionCodigo: [''],
+    percepcionPorcentaje: [''],
+    percepcionMonto: [null as number | null, Validators.min(0)],
+    percepcionComprobante: ['', Validators.pattern(/^\s*[A-Za-z0-9]{4}-\d{1,8}\s*$/)],
+    percepcionFecha: [''],
     totalDocumento: [null as number | null, Validators.min(0)],
     glosa: ['', Validators.maxLength(250)],
   });
@@ -178,6 +182,15 @@ export class CompraRegistro implements OnInit {
     const d = this.catalogos()?.detracciones.find((x) => x.codigo === codigo);
     if (!d || this.totalSoles() <= d.umbral) return null;
     return Math.round((this.totalSoles() * d.porcentaje) / 100);
+  });
+  /** Percepción que propone la tasa (sobre el total con IGV en soles); la del proveedor manda. */
+  protected readonly percepcion = computed(() => {
+    const tasa = this.valoresCabecera().percepcionPorcentaje;
+    if (!tasa || this.tipo() === 'NOTA_CREDITO') return null;
+    const monto = this.valoresCabecera().percepcionMonto;
+    return monto !== null && monto !== undefined && String(monto) !== ''
+      ? Number(monto)
+      : centimos((this.totalSoles() * Number(tasa)) / 100);
   });
   protected readonly descuadre = computed(() => {
     const doc = this.valoresCabecera().totalDocumento;
@@ -480,6 +493,14 @@ export class CompraRegistro implements OnInit {
     this.cabecera.patchValue({
       preciosIncluyenIgv: tipo === 'BOLETA',
       detraccionCodigo: tipo === 'FACTURA' ? this.cabecera.controls.detraccionCodigo.value : '',
+      ...(tipo === 'NOTA_CREDITO'
+        ? {
+            percepcionPorcentaje: '',
+            percepcionMonto: null,
+            percepcionComprobante: '',
+            percepcionFecha: '',
+          }
+        : {}),
       motivoNota: '',
     });
     if (tipo === 'NOTA_CREDITO' || tipo === 'NOTA_DEBITO') {
@@ -605,6 +626,18 @@ export class CompraRegistro implements OnInit {
       glosa: v.glosa || null,
       detraccionCodigo:
         v.tipoComprobante === 'FACTURA' && v.detraccionCodigo ? v.detraccionCodigo : null,
+      percepcion:
+        v.tipoComprobante !== 'NOTA_CREDITO' && v.percepcionPorcentaje
+          ? {
+              porcentaje: Number(v.percepcionPorcentaje),
+              monto:
+                v.percepcionMonto === null || String(v.percepcionMonto) === ''
+                  ? null
+                  : Number(v.percepcionMonto),
+              comprobante: v.percepcionComprobante.trim() || null,
+              fecha: v.percepcionFecha || null,
+            }
+          : null,
       totalDocumento:
         v.totalDocumento === null || String(v.totalDocumento) === ''
           ? null

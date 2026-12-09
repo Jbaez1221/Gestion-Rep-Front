@@ -264,6 +264,15 @@ import { ComprasApi } from './compras.api';
               <dt>Detracción {{ d.codigo }}</dt>
               <dd class="text-right">S/ {{ d.monto | number: '1.2-2' }}</dd>
             }
+            @if (c.percepcion; as p) {
+              <dt>
+                Percepción {{ p.porcentaje }} %
+                <span class="block text-xs text-texto-suave">
+                  {{ p.comprobante ?? 'en la factura' }} · {{ p.fecha | date: 'dd/MM/yyyy' }}
+                </span>
+              </dt>
+              <dd class="text-right">S/ {{ p.monto | number: '1.2-2' }}</dd>
+            }
           </dl>
         </div>
 

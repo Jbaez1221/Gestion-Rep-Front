@@ -220,6 +220,54 @@
             }
           </div>
         }
+        @if (tipo() !== 'NOTA_CREDITO') {
+          <div>
+            <label for="co-percepcion" class="etiqueta">Percepción del IGV</label>
+            <select id="co-percepcion" class="campo" formControlName="percepcionPorcentaje">
+              <option value="">No aplica</option>
+              @for (p of catalogos()?.percepciones ?? []; track p.porcentaje) {
+                <option [value]="p.porcentaje">{{ p.porcentaje }} % · {{ p.descripcion }}</option>
+              }
+            </select>
+            <p class="mt-1 text-xs text-texto-suave">
+              Si el proveedor es agente de percepción. Se suma a lo que se le paga.
+            </p>
+          </div>
+          @if (cabecera.controls.percepcionPorcentaje.value) {
+            <div>
+              <label for="co-percepcion-monto" class="etiqueta">Monto percibido (S/)</label>
+              <input
+                id="co-percepcion-monto"
+                type="number"
+                step="0.01"
+                min="0"
+                class="campo"
+                formControlName="percepcionMonto"
+                [placeholder]="percepcion() | number: '1.2-2'"
+              />
+            </div>
+            <div>
+              <label for="co-percepcion-comprobante" class="etiqueta"
+                >Comprobante de percepción</label
+              >
+              <input
+                id="co-percepcion-comprobante"
+                class="campo uppercase"
+                formControlName="percepcionComprobante"
+                placeholder="P001-123 (vacío si va en la factura)"
+              />
+            </div>
+            <div>
+              <label for="co-percepcion-fecha" class="etiqueta">Fecha de la percepción</label>
+              <input
+                id="co-percepcion-fecha"
+                type="date"
+                class="campo"
+                formControlName="percepcionFecha"
+              />
+            </div>
+          }
+        }
       }
     </fieldset>
 
@@ -426,6 +474,10 @@
         @if (detraccion(); as d) {
           <dt>Detracción</dt>
           <dd class="text-right">S/ {{ d | number: '1.0-0' }}</dd>
+        }
+        @if (percepcion(); as p) {
+          <dt>Percepción</dt>
+          <dd class="text-right">S/ {{ p | number: '1.2-2' }}</dd>
         }
       </dl>
     </div>

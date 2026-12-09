@@ -1341,9 +1341,27 @@ export interface CompraGuardar {
   motivoNota: string | null;
   glosa: string | null;
   detraccionCodigo: string | null;
+  percepcion: PercepcionGuardar | null;
   totalDocumento: number | null;
   lineas: LineaCompraGuardar[];
   recepcionIds: string[];
+}
+
+/** Percepción del IGV que cobró un proveedor agente de percepción (Ley 29173), en soles. */
+export interface PercepcionGuardar {
+  porcentaje: number;
+  /** Sin monto, el que resulta de la tasa; con monto, el del comprobante del proveedor. */
+  monto: number | null;
+  /** Serie y número del comprobante de percepción (P001-123); null si va en la misma factura. */
+  comprobante: string | null;
+  fecha: string | null;
+}
+
+export interface Percepcion {
+  readonly porcentaje: number;
+  readonly monto: number;
+  readonly comprobante: string | null;
+  readonly fecha: string;
 }
 
 export interface LineaCompra {
@@ -1415,6 +1433,7 @@ export interface Compra {
     readonly porcentaje: number;
     readonly monto: number;
   } | null;
+  readonly percepcion: Percepcion | null;
   readonly estado: EstadoCompra;
   readonly movimientoId: string | null;
   readonly ajusteMovimientoId: string | null;
@@ -1467,6 +1486,7 @@ export interface CatalogosCompras {
     readonly porcentaje: number;
     readonly umbral: number;
   }[];
+  readonly percepciones: { readonly porcentaje: number; readonly descripcion: string }[];
   readonly tasaIgv: number;
 }
 
@@ -2204,6 +2224,9 @@ export interface CuentaPagar {
   readonly detraccionConstancia: string | null;
   readonly detraccionFecha: string | null;
   readonly detraccionVence: string | null;
+  /** Percepción que cobra el proveedor: está incluida en el saldo. */
+  readonly percepcionSoles: number | null;
+  readonly percepcionMoneda: number | null;
   readonly pagos: {
     readonly id: string;
     readonly fecha: string;
