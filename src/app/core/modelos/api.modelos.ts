@@ -2451,3 +2451,45 @@ export interface PendientesAprobacion {
   readonly porAprobar: number;
   readonly aprobadasPorEjecutar: number;
 }
+
+// --- SIRE (registro de compras) ---
+
+export interface TicketSire {
+  readonly numero: string | null;
+  readonly estado: string | null;
+  readonly descripcion: string | null;
+  readonly finalizado: boolean;
+  readonly exitoso: boolean;
+}
+
+/**
+ * COINCIDE; IMPORTE_DISTINTO; FALTA_REGISTRAR (en SUNAT, no en el sistema: se pierde crédito
+ * fiscal); OTRO_PERIODO (registrado en otro mes); NO_ESTA_EN_SUNAT (no electrónico, anulado…).
+ */
+export type EstadoConciliacionSire =
+  'COINCIDE' | 'IMPORTE_DISTINTO' | 'FALTA_REGISTRAR' | 'OTRO_PERIODO' | 'NO_ESTA_EN_SUNAT';
+
+export interface FilaConciliacionSire {
+  readonly estado: EstadoConciliacionSire;
+  readonly tipo: string;
+  readonly comprobante: string;
+  readonly rucProveedor: string;
+  readonly proveedor: string | null;
+  readonly fechaEmision: string | null;
+  readonly moneda: string | null;
+  readonly totalSunat: number | null;
+  readonly totalSistema: number | null;
+  readonly compraId: string | null;
+  readonly compraNumero: string | null;
+  readonly fechaContable: string | null;
+}
+
+export interface ConciliacionSire {
+  readonly periodo: string;
+  readonly enSunat: number;
+  readonly enSistema: number;
+  readonly coinciden: number;
+  readonly diferencias: number;
+  readonly igvSunat: number;
+  readonly filas: FilaConciliacionSire[];
+}

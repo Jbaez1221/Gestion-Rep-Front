@@ -254,6 +254,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/compras/tipos-cambio').then((m) => m.TiposCambio),
           },
+          {
+            path: 'sire',
+            loadComponent: () =>
+              import('./features/compras/sire-compras').then((m) => m.SireCompras),
+          },
         ],
       },
       {

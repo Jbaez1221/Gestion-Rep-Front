@@ -54,6 +54,7 @@ export const PERMISOS = {
   comprasOrdenCrear: 'compras.orden:create',
   comprasOrdenAprobar: 'compras.orden:aprobar',
   comprasTipoCambio: 'compras.tipo-cambio:update',
+  comprasSire: 'compras.sire:aceptar',
   ventasLeer: 'ventas:read',
   ventasPedido: 'ventas.pedido:create',
   ventasCotizar: 'ventas.cotizacion:create',
