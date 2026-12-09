@@ -118,6 +118,13 @@
             <span class="insignia-alerta">Con diferencias</span>
           }
         </h2>
+        <a
+          class="btn-enlace text-sm"
+          [href]="urlImpreso('guia', t.id)"
+          target="_blank"
+          rel="noopener"
+          >Imprimir guía interna</a
+        >
         <p class="text-sm text-texto-2">
           {{ t.glosa }} · solicitado por {{ t.creadoPor ?? '—' }}
           @if (t.fechaEnvio) {

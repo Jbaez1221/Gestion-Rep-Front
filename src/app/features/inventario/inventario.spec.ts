@@ -26,7 +26,7 @@ import { Traslados } from './traslados';
 import { primerDiaDelMes } from './etiquetas';
 import { Existencias } from './existencias';
 import { Inventario } from './inventario';
-import { InventarioApi, urlExcel } from './inventario.api';
+import { InventarioApi, urlExcel, urlImpreso } from './inventario.api';
 import { Kardex } from './kardex';
 import { Movimientos } from './movimientos';
 import { Valorizacion } from './valorizacion';
@@ -1119,5 +1119,13 @@ describe('ResumenInventario', () => {
     boton('Consultar')?.click();
     await estable();
     expect(api.resumen).toHaveBeenCalled();
+  });
+});
+
+describe('Documentos internos impresos', () => {
+  it('vale, acta y guía interna salen del backend en PDF', () => {
+    expect(urlImpreso('vale', 'm1')).toBe('/api/v1/inventario/movimientos/m1/vale');
+    expect(urlImpreso('acta', 'c1')).toBe('/api/v1/inventario/conteos/c1/acta');
+    expect(urlImpreso('guia', 't1')).toBe('/api/v1/inventario/traslados/t1/guia-interna');
   });
 });

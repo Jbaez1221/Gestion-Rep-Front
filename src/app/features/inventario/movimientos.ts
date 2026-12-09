@@ -32,7 +32,7 @@ import { hoyEnLima } from '../centros/arbol';
 import { CentrosApi } from '../centros/centros.api';
 import { DetalleStock, controlesDetalle, detalleDe } from './detalle-stock';
 import { TIPOS_MANUALES, TIPOS_MOVIMIENTO, primerDiaDelMes } from './etiquetas';
-import { InventarioApi } from './inventario.api';
+import { InventarioApi, urlImpreso } from './inventario.api';
 
 type Modo = 'lista' | 'movimiento' | 'transferencia' | 'revalorizacion';
 
@@ -59,6 +59,7 @@ export class Movimientos implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly sesion = inject(SesionService);
   protected readonly permisos = PERMISOS;
+  protected readonly urlImpreso = urlImpreso;
   protected readonly tipos = TIPOS_MOVIMIENTO;
   protected readonly manuales = TIPOS_MANUALES;
   protected readonly sinOrden = (): number => 0;

@@ -284,6 +284,9 @@
         </p>
       </div>
       <div class="flex gap-2">
+        <a class="btn-secundario" [href]="urlImpreso('vale', d.id)" target="_blank" rel="noopener"
+          >Imprimir vale</a
+        >
         @if (!d.anulaA && !d.anuladoPor && sesion.tiene(permisos.inventarioAnular)) {
           <button type="button" class="btn-peligro" (click)="anular(d)">Anular</button>
         }
