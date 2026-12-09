@@ -397,6 +397,11 @@ export const routes: Routes = [
           import('./features/facturacion/guia-detalle').then((m) => m.GuiaDetalle),
       },
       {
+        path: 'ayuda',
+        title: 'Ayuda · Repuestos',
+        loadComponent: () => import('./features/ayuda/ayuda').then((m) => m.Ayuda),
+      },
+      {
         path: 'aprobaciones',
         title: 'Aprobaciones · Repuestos',
         loadComponent: () =>

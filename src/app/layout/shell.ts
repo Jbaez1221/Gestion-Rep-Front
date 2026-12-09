@@ -28,6 +28,7 @@ const MENU: GrupoMenu[] = [
     items: [
       { ruta: '/inicio', texto: 'Inicio', icono: 'inicio', permisos: [] },
       { ruta: '/aprobaciones', texto: 'Aprobaciones', icono: 'ok', permisos: [] },
+      { ruta: '/ayuda', texto: 'Ayuda', icono: 'llave', permisos: [] },
       {
         ruta: '/reportes/ventas',
         texto: 'Reportes',
