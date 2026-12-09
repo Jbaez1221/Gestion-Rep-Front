@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -127,6 +128,17 @@ const TIPOS = {
                     <span class="block text-xs text-texto-suave">
                       {{ p.referencia }}{{ p.banco ? ' · ' + p.banco : '' }} · {{ p.usuario }}
                     </span>
+                    @if (p.retencion !== null) {
+                      <span class="block text-xs text-texto-suave">
+                        Retención {{ p.retencion | number: '1.2-2' }} ·
+                        <a
+                          class="text-texto-acento hover:underline"
+                          routerLink="/facturacion/retenciones"
+                          [queryParams]="{ texto: p.comprobanteRetencion }"
+                          >{{ p.comprobanteRetencion }}</a
+                        >
+                      </span>
+                    }
                   </span>
                   <span
                     class="font-semibold"
@@ -178,6 +190,13 @@ const TIPOS = {
                       <input id="pp-banco" class="campo" formControlName="banco" />
                     </div>
                   </div>
+                  @if (retencionPropuesta(); as r) {
+                    <p class="text-xs text-aviso-texto">
+                      Se retienen {{ r.retencion | number: '1.2-2' }} (3 %) y se emite el
+                      comprobante de retención: transfiera {{ r.neto | number: '1.2-2' }} al
+                      proveedor.
+                    </p>
+                  }
                   <button type="submit" class="btn-primario">Registrar pago</button>
                 </form>
               }
@@ -238,6 +257,16 @@ export class CuentaPagarDetalle implements OnInit {
     monto: [null as number | null, [Validators.required, Validators.min(0.01)]],
     referencia: ['', [Validators.required, Validators.maxLength(60)]],
     banco: ['', Validators.maxLength(60)],
+  });
+  private readonly montoPago = toSignal(this.pago.controls.monto.valueChanges, {
+    initialValue: null,
+  });
+  /** Agente de retención: el monto cancela la deuda y al proveedor se le entrega el 97 %. */
+  protected readonly retencionPropuesta = computed(() => {
+    const monto = Number(this.montoPago() ?? 0);
+    if (!this.cuenta()?.retiene || !(monto > 0)) return null;
+    const retencion = Math.round(monto * 3) / 100;
+    return { retencion, neto: Math.round((monto - retencion) * 100) / 100 };
   });
   protected readonly constancia = this.fb.group({
     numero: ['', [Validators.required, Validators.pattern(/^[0-9A-Za-z-]{4,20}$/)]],

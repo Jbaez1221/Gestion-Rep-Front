@@ -101,6 +101,7 @@ import { CajaApi } from './caja.api';
                   <option value="NOTA_CREDITO">Nota de crédito</option>
                   <option value="NOTA_DEBITO">Nota de débito</option>
                   <option value="GUIA_REMISION">Guía de remisión</option>
+                  <option value="RETENCION">Comprobante de retención</option>
                 </select>
               </div>
               <div>
