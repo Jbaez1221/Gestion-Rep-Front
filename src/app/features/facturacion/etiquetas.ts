@@ -57,5 +57,5 @@ export const MOTIVO_NOTA: Record<MotivoNotaCredito, string> = {
 export const MOTIVO_NOTA_DEBITO: Record<MotivoNotaDebito, string> = {
   '01': 'Intereses por mora',
   '02': 'Aumento en el valor',
-  '03': 'Penalidades u otros conceptos',
+  '03': 'Otros conceptos',
 };
