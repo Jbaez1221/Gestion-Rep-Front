@@ -291,6 +291,12 @@ export class CuentaPagarDetalle implements OnInit {
   protected async pagar(): Promise<void> {
     if (this.pago.invalid) {
       this.pago.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Pago incompleto',
+        detail:
+          'Indique el medio, la fecha, el monto (mayor que cero) y el N.° de operación o de cheque.',
+      });
       return;
     }
     const v = this.pago.getRawValue();
@@ -318,6 +324,12 @@ export class CuentaPagarDetalle implements OnInit {
   protected async depositar(): Promise<void> {
     if (this.constancia.invalid) {
       this.constancia.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Constancia incompleta',
+        detail:
+          'Escriba el N.° de constancia del depósito en el Banco de la Nación (4 a 20 letras o números) y su fecha.',
+      });
       return;
     }
     const v = this.constancia.getRawValue();

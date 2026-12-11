@@ -343,11 +343,10 @@ export class PedidoDetalle implements OnInit {
   private datos(): PedidoGuardar | null {
     if (this.cabecera.invalid || this.lineas.invalid || this.lineas.length === 0) {
       // El mensaje dice qué falta (y "cotización" o "pedido" según la pantalla).
-      const documento = this.esCotizacion() ? 'Cotización' : 'Pedido';
       const validez = this.cabecera.get('diasValidez');
       this.error.set({
         status: 400,
-        title: `${documento} incompleto${this.esCotizacion() ? 'a' : ''}`,
+        title: this.esCotizacion() ? 'Cotización incompleta' : 'Pedido incompleto',
         detail: validez?.invalid
           ? 'La validez de la cotización va de 1 a 60 días.'
           : this.cabecera.controls.almacenId.invalid
