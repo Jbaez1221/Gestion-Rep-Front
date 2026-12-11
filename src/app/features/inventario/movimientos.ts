@@ -180,7 +180,8 @@ export class Movimientos implements OnInit {
     this.modo.set(modo);
     this.detalle.set(null);
     this.formulario.reset({
-      tipo: 'SALDO_INICIAL',
+      // El saldo inicial se carga una sola vez (mejor por plantilla): lo habitual es un ajuste.
+      tipo: 'AJUSTE_ENTRADA',
       almacenId: this.almacenes().length === 1 ? (this.almacenes()[0]?.id ?? '') : '',
       origenId: '',
       destinoId: '',

@@ -617,6 +617,8 @@ describe('Movimientos', () => {
     expect(html.textContent).toContain('MI-00000001');
     boton('Nuevo movimiento')?.click();
     await estable();
+    escribir('#f-tipo', 'SALDO_INICIAL');
+    await estable();
     escribir('#f-glosa', 'Apertura');
     await elegirArticulo();
     escribir('#f-cant-0', '10');
