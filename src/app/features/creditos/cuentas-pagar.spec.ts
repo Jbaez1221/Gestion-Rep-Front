@@ -322,8 +322,8 @@ describe('Cuentas por pagar', () => {
     expect(html.textContent).toContain('cta. 00-123-456789');
     expect(html.textContent).toContain('Incluida en el saldo');
     expect(html.textContent).toContain('R001-00000001');
-    expect(html.textContent).toContain('Se retienen 31.14');
-    expect(html.textContent).toContain('transfiera 1,006.86');
+    expect(html.textContent).toContain('Se retienen S/ 31.14');
+    expect(html.textContent).toContain('transfiera S/ 1,006.86');
     expect(html.querySelector<HTMLInputElement>('#pp-monto')?.value).toBe('1038');
     boton('Registrar pago')?.click();
     await estable();

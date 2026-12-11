@@ -52,6 +52,13 @@ export class CatalogoCentros implements OnInit {
   protected readonly centros = signal<Centro[]>([]);
   protected readonly beneficios = signal<Centro[]>([]);
   protected readonly funciones = signal<FuncionPcge[]>([]);
+  /** Descripción de cada función del PCGE para la tabla (no el nombre interno). */
+  protected readonly nombreFuncion: Record<string, string> = {
+    ADMINISTRACION: 'Gastos de administración',
+    VENTAS: 'Gastos de ventas',
+    FINANCIERO: 'Gastos financieros',
+    OPERACIONES: 'Costo de operaciones',
+  };
   protected readonly usuarios = signal<OpcionUsuario[]>([]);
   protected readonly editando = signal<Centro | 'nuevo' | null>(null);
   protected readonly error = signal<Problema | null>(null);

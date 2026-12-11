@@ -54,6 +54,10 @@
               }}</span>
               @if (u.bloqueado) {
                 <span class="insignia-alerta">Bloqueado</span>
+              } @else if (bloqueoTemporal(u)) {
+                <span class="insignia-alerta"
+                  >Bloqueado hasta {{ u.bloqueadoHasta | date: 'HH:mm' }}</span
+                >
               }
               @if (u.requiereCambioPassword) {
                 <span class="insignia-alerta">Clave provisional</span>

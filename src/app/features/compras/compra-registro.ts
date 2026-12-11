@@ -268,7 +268,7 @@ export class CompraRegistro implements OnInit {
       if (propio && !this.cabecera.controls.almacenId.value) {
         this.cabecera.controls.almacenId.setValue(propio.id);
       }
-      if (this.sesion.tiene(PERMISOS.centrosLeer)) {
+      if (this.sesion.tieneAlguno(PERMISOS.centrosLeer, PERMISOS.comprasRegistrar)) {
         this.centros.set(
           (await firstValueFrom(this.centrosApi.listar('COSTO'))).filter(
             (c) => c.imputable && c.activo,
@@ -287,6 +287,10 @@ export class CompraRegistro implements OnInit {
       const socio = await firstValueFrom(this.sociosApi.obtener(typeof s === 'string' ? s : s.id));
       this.proveedor.set(socio);
       this.cabecera.patchValue({ moneda: socio.monedaProveedor ?? 'PEN' });
+      // Un proveedor en dólares: se propone el tipo de cambio del día de emisión (como al cambiar la moneda).
+      if (socio.monedaProveedor === 'USD') {
+        void this.proponerTipoCambio();
+      }
       const [ordenes, comprobantes, recepciones] = await Promise.all([
         firstValueFrom(this.api.ordenes({ proveedorId: socio.id })),
         firstValueFrom(

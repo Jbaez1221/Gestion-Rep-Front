@@ -395,6 +395,40 @@
                 Actualizar desde SUNAT
               </button>
             }
+            @if (sesion.tiene(permisos.sociosEditar)) {
+              <fieldset class="space-y-1 border-t border-borde pt-2">
+                <legend class="text-xs text-texto-suave">
+                  Padrones de SUNAT (la consulta no los informa: márquelos según SUNAT)
+                </legend>
+                <label class="flex items-center gap-2 text-sm"
+                  ><input
+                    id="so-agente-retencion"
+                    type="checkbox"
+                    [checked]="s.agenteRetencion === true"
+                    (change)="marcarRegimen('agenteRetencion', $event)"
+                  />
+                  Agente de retención</label
+                >
+                <label class="flex items-center gap-2 text-sm"
+                  ><input
+                    id="so-agente-percepcion"
+                    type="checkbox"
+                    [checked]="s.agentePercepcion === true"
+                    (change)="marcarRegimen('agentePercepcion', $event)"
+                  />
+                  Agente de percepción</label
+                >
+                <label class="flex items-center gap-2 text-sm"
+                  ><input
+                    id="so-buen-contribuyente"
+                    type="checkbox"
+                    [checked]="s.buenContribuyente === true"
+                    (change)="marcarRegimen('buenContribuyente', $event)"
+                  />
+                  Buen contribuyente</label
+                >
+              </fieldset>
+            }
           </section>
         }
 

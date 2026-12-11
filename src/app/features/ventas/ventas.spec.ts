@@ -479,7 +479,7 @@ describe('Ventas · pedidos', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     boton('Enviar a caja')?.click();
     await estable();
-    expect(html.textContent).toContain('agregue al menos un artículo');
+    expect(html.textContent).toContain('Pedido incompleto');
     escribir('#pv-buscar', 'filtro');
     html.querySelector('#pv-buscar')?.closest('form')?.dispatchEvent(new Event('submit'));
     await estable();

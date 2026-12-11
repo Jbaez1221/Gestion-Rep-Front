@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -157,9 +157,19 @@ export class Retenciones implements OnInit {
     desde: [''],
     hasta: [''],
   });
-  protected readonly registro = this.fb.group({ periodo: [new Date().toISOString().slice(0, 7)] });
+  /** Mes actual en hora de Lima (no en UTC: el último día del mes por la noche seguiría siendo ese mes). */
+  protected readonly registro = this.fb.group({
+    periodo: [new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }).slice(0, 7)],
+  });
+  /** Desde el enlace del pago a proveedor (?texto=R001-…). */
+  readonly texto = input<string>();
 
   ngOnInit(): void {
+    const texto = this.texto();
+    if (texto) {
+      this.filtros.controls.texto.setValue(texto);
+      this.filtros.controls.estado.setValue('');
+    }
     void this.buscar(0);
   }
 

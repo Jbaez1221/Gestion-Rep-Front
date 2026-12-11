@@ -192,8 +192,9 @@ const TIPOS = {
                   </div>
                   @if (retencionPropuesta(); as r) {
                     <p class="text-xs text-aviso-texto">
-                      Se retienen {{ r.retencion | number: '1.2-2' }} (3 %) y se emite el
-                      comprobante de retención: transfiera {{ r.neto | number: '1.2-2' }} al
+                      Se retienen {{ simbolo[c.moneda] }} {{ r.retencion | number: '1.2-2' }} (3 %;
+                      en soles al tipo de cambio del día) y se emite el comprobante de retención:
+                      transfiera {{ simbolo[c.moneda] }} {{ r.neto | number: '1.2-2' }} al
                       proveedor.
                     </p>
                   }
