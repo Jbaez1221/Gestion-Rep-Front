@@ -6,11 +6,11 @@ import {
   inject,
   input,
   output,
-  signal,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { map } from 'rxjs';
 
 import { SocioListado } from '../../core/modelos/api.modelos';
+import { Autocompletado } from '../../shared/ui/autocompletado';
 import { SociosApi } from '../socios/socios.api';
 
 let siguienteId = 0;
@@ -24,39 +24,50 @@ let siguienteId = 0;
       <input
         [id]="idCampo"
         type="search"
+        role="combobox"
         class="campo"
         autocomplete="off"
         placeholder="Nombre o RUC"
-        [value]="texto()"
-        (input)="escribir($event)"
-        (keydown.escape)="cerrar()"
-        (keydown.enter)="$event.preventDefault(); elegirPrimero()"
+        aria-autocomplete="list"
+        [value]="ac.texto()"
+        [attr.aria-controls]="idLista"
+        [attr.aria-expanded]="ac.resultados().length > 0"
+        [attr.aria-activedescendant]="ac.idActivo()"
+        (input)="ac.escribir(valorDe($event))"
+        (keydown)="ac.teclear($event)"
       />
-      @if (resultados().length > 0) {
+      @if (ac.resultados().length > 0) {
         <ul
+          [id]="idLista"
+          role="listbox"
           class="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-borde bg-superficie shadow-lg"
           aria-label="Proveedores encontrados"
         >
-          @for (s of resultados(); track s.id) {
-            <li>
-              <button
-                type="button"
-                class="block w-full px-3 py-2 text-left text-sm hover:bg-superficie-3"
-                (click)="elegir(s)"
-              >
-                <span class="font-mono">{{ s.numeroDocumento }}</span> · {{ s.nombre }}
-                @if (s.condicionSunat && s.condicionSunat !== 'HABIDO') {
-                  <span class="insignia-alerta ml-1">{{ s.condicionSunat }}</span>
-                }
-              </button>
+          @for (s of ac.resultados(); track s.id; let i = $index) {
+            <li
+              [id]="ac.idOpcion(i)"
+              role="option"
+              class="cursor-pointer px-3 py-2 text-left text-sm hover:bg-superficie-3"
+              [class.bg-superficie-3]="i === ac.activo()"
+              [attr.aria-selected]="i === ac.activo()"
+              tabindex="-1"
+              (pointerdown)="$event.preventDefault()"
+              (click)="ac.elegir(s)"
+              (keydown.enter)="ac.elegir(s)"
+            >
+              <span class="font-mono">{{ s.numeroDocumento }}</span> · {{ s.nombre }}
+              @if (s.condicionSunat && s.condicionSunat !== 'HABIDO') {
+                <span class="insignia-alerta ml-1">{{ s.condicionSunat }}</span>
+              }
             </li>
           }
         </ul>
-      }
-      @if (buscando() && resultados().length === 0) {
+      } @else if (ac.buscando()) {
         <p class="mt-1 text-xs text-texto-suave" role="status">Buscando…</p>
-      } @else if (sinResultados()) {
-        <p class="mt-1 text-xs text-texto-suave">No hay proveedores con ese nombre o RUC.</p>
+      } @else if (ac.sinResultados()) {
+        <p class="mt-1 text-xs text-texto-suave" role="status">
+          No hay proveedores con ese nombre o RUC.
+        </p>
       }
     </div>
   `,
@@ -70,59 +81,26 @@ export class BuscadorProveedor implements OnDestroy {
   readonly elegido = output<SocioListado>();
 
   protected readonly idCampo = `buscador-proveedor-${siguienteId++}`;
-  protected readonly texto = signal('');
-  protected readonly resultados = signal<SocioListado[]>([]);
-  protected readonly sinResultados = signal(false);
-  protected readonly buscando = signal(false);
-  private espera: ReturnType<typeof setTimeout> | undefined;
+  protected readonly idLista = `${this.idCampo}-lista`;
+  protected readonly ac = new Autocompletado<SocioListado>({
+    idLista: this.idLista,
+    espera: 250,
+    buscar: (texto) =>
+      this.api
+        .listar({ texto, rol: 'PROVEEDOR', activo: true, pagina: 0 })
+        .pipe(map((pagina) => pagina.contenido.filter((s) => !s.bloqueado))),
+    elegir: (s) => this.elegido.emit(s),
+  });
 
-  protected escribir(evento: Event): void {
-    const texto = (evento.target as HTMLInputElement).value;
-    this.texto.set(texto);
-    clearTimeout(this.espera);
-    if (texto.trim().length < 2) {
-      this.cerrar();
-      return;
-    }
-    this.espera = setTimeout(() => void this.buscar(texto), 250);
-  }
-
-  private async buscar(texto: string): Promise<void> {
-    this.buscando.set(true);
-    try {
-      const pagina = await firstValueFrom(
-        this.api.listar({ texto, rol: 'PROVEEDOR', activo: true, pagina: 0 }),
-      );
-      this.resultados.set(pagina.contenido.filter((s) => !s.bloqueado));
-      this.sinResultados.set(this.resultados().length === 0);
-    } catch {
-      this.resultados.set([]);
-    } finally {
-      this.buscando.set(false);
-    }
-  }
-
-  protected elegirPrimero(): void {
-    const primero = this.resultados()[0];
-    if (primero) this.elegir(primero);
-  }
-
-  protected elegir(s: SocioListado): void {
-    this.elegido.emit(s);
-    this.texto.set('');
-    this.cerrar();
-  }
-
-  protected cerrar(): void {
-    this.resultados.set([]);
-    this.sinResultados.set(false);
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLInputElement).value;
   }
 
   protected tocarFuera(evento: Event): void {
-    if (!this.host.nativeElement.contains(evento.target as Node)) this.cerrar();
+    if (!this.host.nativeElement.contains(evento.target as Node)) this.ac.cerrar();
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.espera);
+    this.ac.destruir();
   }
 }

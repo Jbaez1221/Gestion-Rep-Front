@@ -25,7 +25,7 @@ import { TransporteGuiaForm, datosGuia, formTransporte } from '../facturacion/tr
 import { hoyEnLima } from '../centros/arbol';
 import { DetalleStock, controlesDetalle, detalleDe } from './detalle-stock';
 import { ESTADOS_TRASLADO } from './etiquetas';
-import { InventarioApi } from './inventario.api';
+import { InventarioApi, urlImpreso } from './inventario.api';
 
 type Accion = 'enviar' | 'recibir' | null;
 
@@ -52,6 +52,7 @@ export class Traslados implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly sesion = inject(SesionService);
   protected readonly permisos = PERMISOS;
+  protected readonly urlImpreso = urlImpreso;
   protected readonly estados = ESTADOS_TRASLADO;
 
   protected readonly almacenes = signal<AlmacenOpcion[]>([]);

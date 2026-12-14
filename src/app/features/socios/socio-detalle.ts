@@ -428,6 +428,31 @@ export class SocioDetalle implements OnInit {
     }
   }
 
+  protected async marcarRegimen(
+    campo: 'agenteRetencion' | 'agentePercepcion' | 'buenContribuyente',
+    evento: Event,
+  ): Promise<void> {
+    const s = this.socio();
+    if (!s) return;
+    const marcado = (evento.target as HTMLInputElement).checked;
+    try {
+      this.error.set(null);
+      this.mostrar(
+        await firstValueFrom(
+          this.api.regimenes(s.id, {
+            agenteRetencion: s.agenteRetencion,
+            agentePercepcion: s.agentePercepcion,
+            buenContribuyente: s.buenContribuyente,
+            [campo]: marcado,
+          }),
+        ),
+      );
+      this.avisos.exito('Padrones de SUNAT actualizados.');
+    } catch (e) {
+      this.error.set(aProblema(e));
+    }
+  }
+
   protected indicador(valor: boolean | null): string {
     return valor === null ? 'No informado' : valor ? 'Sí' : 'No';
   }

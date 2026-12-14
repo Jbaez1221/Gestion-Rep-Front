@@ -64,6 +64,21 @@ const CUENTA: CuentaPorCobrar = {
 function configurar(permisos = ['creditos:read']) {
   const api = {
     cuentasExcel: vi.fn(() => '/api/v1/creditos/cuentas/excel'),
+    resumenCobrar: vi.fn(() =>
+      of({
+        antiguedad: {
+          moneda: 'PEN' as const,
+          porVencer: 100,
+          vencido1a30: 50,
+          vencido31a60: 0,
+          vencido61a90: 0,
+          vencidoMas90: 25,
+          total: 175,
+        },
+        vencenEn7Dias: 1,
+        clientesConDeudaVencida: 2,
+      }),
+    ),
     cuentas: vi.fn(() =>
       of(
         pagina([
@@ -160,6 +175,9 @@ describe('Créditos', () => {
     const { html, estable } = await crear(CuentasCobrar);
     expect(api.cuentas).toHaveBeenCalledWith(expect.objectContaining({ estado: 'PENDIENTE' }));
     expect(html.textContent).toContain('16 días vencida');
+    expect(html.textContent).toContain('Más de 90 días');
+    expect(html.textContent).toContain('2 cliente(s) con deuda vencida');
+    expect(api.resumenCobrar).toHaveBeenCalled();
     expect(html.textContent).toContain('Pagada');
     expect(html.textContent).toContain('Pendiente');
     const vencidas = html.querySelector<HTMLInputElement>('input[type=checkbox]');

@@ -216,6 +216,10 @@ function apiFalsa() {
         },
       ]),
     ),
+    urlExcelReporte: vi.fn(
+      (r: string, anio: number, mes: number) =>
+        `/api/v1/centros/reportes/${r}/${anio}/${mes}/excel`,
+    ),
     estadoPorFuncion: vi.fn(() =>
       of({
         anio: 2026,
@@ -293,7 +297,7 @@ describe('CatalogoCentros', () => {
     configurar();
     const { html } = await crear(CatalogoCentros, 'COSTO');
     expect(html.textContent).toContain('Agrupador');
-    expect(html.textContent).toContain('ADMINISTRACION (94)');
+    expect(html.textContent).toContain('Gastos de administración (94)');
     expect(html.textContent).toContain('CB-COR');
   });
 

@@ -603,6 +603,38 @@ describe('BuscadorArticulo', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  const OTRO: ArticuloListado = { ...LISTADO, id: 'a2', codigo: 'FIL-000002' };
+
+  function montar() {
+    const fixture = TestBed.createComponent(BuscadorArticulo);
+    const elegidos: string[] = [];
+    fixture.componentInstance.elegido.subscribe((a) => elegidos.push(a.id));
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    const campo = html.querySelector('input');
+    if (!campo) throw new Error('campo');
+    const escribir = (texto: string) => {
+      campo.value = texto;
+      campo.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const tecla = (key: string) => {
+      const evento = new KeyboardEvent('keydown', { key, cancelable: true });
+      campo.dispatchEvent(evento);
+      fixture.detectChanges();
+      return evento;
+    };
+    const opciones = () => {
+      fixture.detectChanges();
+      return [...html.querySelectorAll<HTMLElement>('[role=option]')];
+    };
+    const esperar = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      fixture.detectChanges();
+    };
+    return { fixture, html, campo, elegidos, escribir, tecla, opciones, esperar };
+  }
+
   it('busca con espera, filtra inventariables y excluidos, y emite el elegido', async () => {
     const api = configurar();
     const fixture = TestBed.createComponent(BuscadorArticulo);
@@ -621,26 +653,134 @@ describe('BuscadorArticulo', () => {
     await vi.advanceTimersByTimeAsync(300);
     fixture.detectChanges();
     expect(api.listar).toHaveBeenCalledTimes(1);
-    const opciones = html.querySelectorAll('li button');
-    expect(opciones).toHaveLength(1);
+    expect(html.querySelectorAll('[role=option]')).toHaveLength(1);
     campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     fixture.detectChanges();
     expect(elegidos.map((a) => a.id)).toEqual(['a1']);
     expect(html.querySelectorAll('li')).toHaveLength(0);
   });
 
+  it('es un combobox accesible: las flechas recorren las opciones y Enter elige la resaltada', async () => {
+    const api = configurar();
+    api.listar.mockReturnValue(of(pagina([LISTADO, OTRO, SERVICIO])));
+    const { campo, elegidos, escribir, tecla, opciones, esperar } = montar();
+    expect(campo.getAttribute('role')).toBe('combobox');
+    expect(campo.getAttribute('aria-expanded')).toBe('false');
+    escribir('filtro');
+    await esperar(300);
+    expect(campo.getAttribute('aria-expanded')).toBe('true');
+    const lista = document.getElementById(campo.getAttribute('aria-controls') ?? '');
+    expect(lista?.getAttribute('role')).toBe('listbox');
+    expect(opciones()).toHaveLength(3);
+    expect(campo.hasAttribute('aria-activedescendant')).toBe(false);
+
+    expect(tecla('ArrowDown').defaultPrevented).toBe(true);
+    expect(campo.getAttribute('aria-activedescendant')).toBe(opciones()[0].id);
+    expect(opciones()[0].getAttribute('aria-selected')).toBe('true');
+    tecla('ArrowDown');
+    expect(campo.getAttribute('aria-activedescendant')).toBe(opciones()[1].id);
+    expect(opciones()[0].getAttribute('aria-selected')).toBe('false');
+    tecla('ArrowDown');
+    tecla('ArrowDown');
+    expect(campo.getAttribute('aria-activedescendant')).toBe(opciones()[0].id);
+    tecla('ArrowUp');
+    expect(campo.getAttribute('aria-activedescendant')).toBe(opciones()[2].id);
+    tecla('ArrowUp');
+    expect(tecla('Enter').defaultPrevented).toBe(true);
+    expect(elegidos).toEqual(['a2']);
+    expect(opciones()).toHaveLength(0);
+    expect(campo.value).toBe('');
+  });
+
+  it('↑ sin nada resaltado va a la última, y Escape cierra sin elegir', async () => {
+    const api = configurar();
+    api.listar.mockReturnValue(of(pagina([LISTADO, OTRO])));
+    const { campo, elegidos, escribir, tecla, opciones, esperar } = montar();
+    escribir('filtro');
+    await esperar(300);
+    tecla('ArrowUp');
+    expect(campo.getAttribute('aria-activedescendant')).toBe(opciones()[1].id);
+    expect(tecla('Escape').defaultPrevented).toBe(true);
+    expect(opciones()).toHaveLength(0);
+    expect(campo.getAttribute('aria-expanded')).toBe('false');
+    expect(campo.hasAttribute('aria-activedescendant')).toBe(false);
+    tecla('ArrowDown');
+    expect(opciones()).toHaveLength(0);
+    expect(elegidos).toEqual([]);
+  });
+
+  it('elige con el ratón y al escribir de nuevo quita el resaltado', async () => {
+    const api = configurar();
+    api.listar.mockReturnValue(of(pagina([LISTADO, OTRO])));
+    const { campo, elegidos, escribir, tecla, opciones, esperar } = montar();
+    escribir('filtro');
+    await esperar(300);
+    tecla('ArrowDown');
+    escribir('filtro a');
+    expect(campo.hasAttribute('aria-activedescendant')).toBe(false);
+    await esperar(300);
+    opciones()[1].click();
+    expect(elegidos).toEqual(['a2']);
+  });
+
+  it('escribiendo rápido busca una sola vez y descarta la respuesta de un texto anterior', async () => {
+    const api = configurar();
+    const lenta = new Subject<Pagina<ArticuloListado>>();
+    const rapida = new Subject<Pagina<ArticuloListado>>();
+    api.listar.mockReturnValueOnce(lenta).mockReturnValueOnce(rapida);
+    const { html, escribir, opciones, esperar } = montar();
+    for (const t of ['fi', 'fil', 'filt', 'filtr', 'filtro']) {
+      escribir(t);
+      await esperar(100);
+    }
+    await esperar(200);
+    expect(api.listar).toHaveBeenCalledTimes(1);
+    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ texto: 'filtro' }));
+    expect(lenta.observed).toBe(true);
+    escribir('filtro hilux');
+    // La búsqueda anterior se cancela en cuanto cambia el texto.
+    expect(lenta.observed).toBe(false);
+    await esperar(300);
+    expect(api.listar).toHaveBeenCalledTimes(2);
+    rapida.next(pagina([OTRO]));
+    lenta.next(pagina([LISTADO]));
+    await esperar(0);
+    expect(opciones().map((o) => o.textContent)).toEqual([expect.stringContaining('FIL-000002')]);
+    escribir('f');
+    expect(opciones()).toHaveLength(0);
+    expect(html.textContent).not.toContain('Buscando…');
+  });
+
+  it('Enter antes de que lleguen los resultados del texto escrito espera y elige el primero de esos', async () => {
+    const api = configurar();
+    const respuesta = new Subject<Pagina<ArticuloListado>>();
+    api.listar.mockReturnValueOnce(of(pagina([LISTADO]))).mockReturnValueOnce(respuesta);
+    const { elegidos, escribir, tecla, opciones, esperar } = montar();
+    escribir('filtro');
+    await esperar(300);
+    expect(opciones()).toHaveLength(1);
+    escribir('filtro alternativo');
+    tecla('Enter');
+    expect(api.listar).toHaveBeenCalledTimes(2);
+    expect(elegidos).toEqual([]);
+    respuesta.next(pagina([OTRO, LISTADO]));
+    expect(elegidos).toEqual(['a2']);
+    await esperar(300);
+    expect(api.listar).toHaveBeenCalledTimes(2);
+  });
+
   it('avisa si no hay coincidencias o si falla', async () => {
     const api = configurar();
     api.listar.mockReturnValue(of(pagina([])));
-    const fixture = TestBed.createComponent(BuscadorArticulo);
-    fixture.detectChanges();
-    await fixture.componentInstance.buscar('zzz');
-    fixture.detectChanges();
-    const html = fixture.nativeElement as HTMLElement;
+    const { html, escribir, tecla, elegidos, esperar } = montar();
+    escribir('zzz');
+    await esperar(300);
     expect(html.textContent).toContain('Sin coincidencias.');
+    tecla('Enter');
+    expect(elegidos).toEqual([]);
     api.listar.mockReturnValue(throwError(() => new Error('x')));
-    await fixture.componentInstance.buscar('zzz');
-    fixture.detectChanges();
+    escribir('zzzz');
+    await esperar(300);
     expect(html.querySelector('[role=alert]')).not.toBeNull();
   });
 
@@ -648,18 +788,15 @@ describe('BuscadorArticulo', () => {
     const api = configurar();
     const respuesta = new Subject<Pagina<ArticuloListado>>();
     api.listar.mockReturnValue(respuesta);
-    const fixture = TestBed.createComponent(BuscadorArticulo);
-    fixture.detectChanges();
-    const html = fixture.nativeElement as HTMLElement;
-    const busqueda = fixture.componentInstance.buscar('filtro');
+    const { html, fixture, escribir, esperar } = montar();
+    escribir('filtro');
+    await esperar(300);
     fixture.detectChanges();
     expect(html.textContent).toContain('Buscando…');
     respuesta.next(pagina([LISTADO]));
-    respuesta.complete();
-    await busqueda;
     fixture.detectChanges();
     expect(html.textContent).not.toContain('Buscando…');
-    html.querySelector('li button')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    html.querySelector('li')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     fixture.detectChanges();
     expect(html.querySelectorAll('li')).toHaveLength(1);
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));

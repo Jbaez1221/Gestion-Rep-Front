@@ -27,5 +27,5 @@ Los controles del servidor (autenticación, permisos, auditoría) están en Repu
 
 ## Pendientes conocidos
 
-- `minimatch` (moderada, DoS) en las herramientas de lint: no llega al navegador; se resuelve al
-  actualizar ESLint (Dependabot).
+- Ninguno: `pnpm audit` no reporta vulnerabilidades (ni en producción ni en las herramientas de
+  desarrollo).

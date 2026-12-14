@@ -112,6 +112,13 @@
             <span class="insignia-neutra">Congelado</span>
           }
         </h2>
+        <a
+          class="btn-enlace text-sm"
+          [href]="urlImpreso('acta', c.id)"
+          target="_blank"
+          rel="noopener"
+          >Imprimir acta</a
+        >
         <p class="text-sm text-texto-2">
           {{ c.fecha | date: 'dd/MM/yyyy' }} · {{ c.glosa }} · abierto por {{ c.creadoPor ?? '—' }}
           @if (c.aplicadoPor) {

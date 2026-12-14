@@ -141,6 +141,11 @@ export class ListasPrecios implements OnInit {
     const actual = this.elegida();
     if (!actual || this.formulario.invalid || this.margenes.invalid) {
       this.formulario.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Lista incompleta',
+        detail: 'Indique código, nombre, margen por defecto y descuento máximo (0 a 100 %).',
+      });
       return;
     }
     const v = this.formulario.getRawValue();

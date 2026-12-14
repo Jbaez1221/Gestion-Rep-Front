@@ -113,10 +113,11 @@ export class CajaApi {
     pagos: Pago[],
     autorizarCredito: boolean,
     clave: string,
+    series: Record<string, string[]> = {},
   ): Observable<Cobro> {
     return this.http.post<Cobro>(
       `${BASE}/sesiones/${sesionId}/cobros`,
-      { pedidoId, pagos, autorizarCredito },
+      { pedidoId, pagos, autorizarCredito, series },
       conClave(clave),
     );
   }

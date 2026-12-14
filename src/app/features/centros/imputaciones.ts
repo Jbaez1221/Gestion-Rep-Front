@@ -186,6 +186,11 @@ export class Imputaciones implements OnInit {
   }
 
   /** La primera línea de cada grupo concentra las acciones del grupo. */
+  /** Ya tiene su extorno (no se extorna dos veces). */
+  protected extornada(lista: Imputacion[], i: Imputacion): boolean {
+    return lista.some((x) => x.extornoDe === i.grupoId);
+  }
+
   protected primeraDelGrupo(lista: Imputacion[], indice: number): boolean {
     return indice === 0 || lista[indice - 1]?.grupoId !== lista[indice]?.grupoId;
   }

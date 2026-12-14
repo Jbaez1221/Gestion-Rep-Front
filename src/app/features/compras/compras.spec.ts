@@ -195,6 +195,7 @@ const COMPRA: Compra = {
   totalSoles: 1118.25,
   creditoFiscal: false,
   detraccion: { codigo: '020', descripcion: 'Mantenimiento', porcentaje: 12, monto: 134 },
+  percepcion: { porcentaje: 2, monto: 23.6, comprobante: null, fecha: '2026-11-14' },
   estado: 'REGISTRADA',
   movimientoId: 'm1',
   ajusteMovimientoId: null,
@@ -294,6 +295,10 @@ const CATALOGOS = {
     },
   ],
   detracciones: [{ codigo: '020', descripcion: 'Mantenimiento', porcentaje: 12, umbral: 700 }],
+  percepciones: [
+    { porcentaje: 2, descripcion: 'Tasa general' },
+    { porcentaje: 0.5, descripcion: 'El comprador también es agente de percepción' },
+  ],
   tasaIgv: 0.18,
 };
 
@@ -645,6 +650,7 @@ describe('Compras · listas', () => {
       'Sugerencia de compra',
       'Recepciones con guía',
       'Tipo de cambio',
+      'SIRE',
     ]);
   });
 
@@ -724,10 +730,14 @@ describe('BuscadorProveedor', () => {
     escribir('input', 'repuestos');
     await new Promise((r) => setTimeout(r, 300));
     await estable();
-    const opciones = html.querySelectorAll('li button');
+    const opciones = html.querySelectorAll('[role=option]');
     expect(opciones).toHaveLength(1);
     expect(html.textContent).toContain('NO HABIDO');
-    html.querySelector('input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const campo = html.querySelector('input');
+    campo?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    await estable();
+    expect(campo?.getAttribute('aria-activedescendant')).toBe(opciones[0].id);
+    campo?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await estable();
     expect(elegidos).toEqual(['p1']);
     fixture.destroy();
@@ -903,6 +913,39 @@ describe('CompraRegistro', () => {
     expect(navegar).toHaveBeenCalledWith(['/compras/documento', 'c1']);
   });
 
+  it('la percepción del proveedor propone el monto y viaja con su comprobante', async () => {
+    const { api } = configurar();
+    const { html, boton, escribir, estable, instancia } = await crear(CompraRegistro);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const r = instancia as Registro;
+    await r.elegirProveedor({ id: 'p1' });
+    escribir('#co-serie', 'F001');
+    escribir('#co-numero', '77');
+    await r.agregarArticulo({ id: 'art1' });
+    await estable();
+    escribir('#co-cant-0', '10');
+    escribir('#co-precio-0', '100');
+    expect(html.querySelector('#co-percepcion-monto')).toBeNull();
+    escribir('#co-percepcion', '2');
+    await estable();
+    expect(html.textContent).toContain('Percepción');
+    expect(html.textContent).toContain('S/ 23.60');
+    escribir('#co-percepcion-monto', '23.5');
+    escribir('#co-percepcion-comprobante', ' P001-9 ');
+    escribir('#co-percepcion-fecha', '2026-12-01');
+    await estable();
+    boton('Registrar')?.click();
+    await estable();
+    expect(api.registrar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        percepcion: { porcentaje: 2, monto: 23.5, comprobante: 'P001-9', fecha: '2026-12-01' },
+      }),
+    );
+    escribir('#co-tipo', 'NOTA_CREDITO');
+    await estable();
+    expect(html.querySelector('#co-percepcion')).toBeNull();
+  });
+
   it('una boleta trae el IGV en el precio y en dólares propone el tipo de cambio', async () => {
     const { api } = configurar();
     const { html, escribir, estable, instancia, boton } = await crear(CompraRegistro);
@@ -1059,6 +1102,7 @@ describe('CompraDetalle', () => {
         orden: null,
         almacen: null,
         detraccion: null,
+        percepcion: null,
         exonerado: 0,
         inafecto: 0,
         fechaVencimiento: null,

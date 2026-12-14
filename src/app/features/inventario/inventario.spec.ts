@@ -26,7 +26,7 @@ import { Traslados } from './traslados';
 import { primerDiaDelMes } from './etiquetas';
 import { Existencias } from './existencias';
 import { Inventario } from './inventario';
-import { InventarioApi, urlExcel } from './inventario.api';
+import { InventarioApi, urlExcel, urlImpreso } from './inventario.api';
 import { Kardex } from './kardex';
 import { Movimientos } from './movimientos';
 import { Valorizacion } from './valorizacion';
@@ -471,7 +471,7 @@ async function crear<T>(componente: Type<T>, entradas: Record<string, unknown> =
     campo.dispatchEvent(new Event('input'));
     await new Promise((r) => setTimeout(r, 320));
     await estable();
-    html.querySelector<HTMLButtonElement>('app-buscador-articulo li button')?.click();
+    html.querySelector<HTMLElement>('app-buscador-articulo [role=option]')?.click();
     await estable();
   };
   return { fixture, html, estable, escribir, boton, elegirArticulo };
@@ -616,6 +616,8 @@ describe('Movimientos', () => {
     const { html, escribir, boton, estable, elegirArticulo } = await crear(Movimientos);
     expect(html.textContent).toContain('MI-00000001');
     boton('Nuevo movimiento')?.click();
+    await estable();
+    escribir('#f-tipo', 'SALDO_INICIAL');
     await estable();
     escribir('#f-glosa', 'Apertura');
     await elegirArticulo();
@@ -1119,5 +1121,13 @@ describe('ResumenInventario', () => {
     boton('Consultar')?.click();
     await estable();
     expect(api.resumen).toHaveBeenCalled();
+  });
+});
+
+describe('Documentos internos impresos', () => {
+  it('vale, acta y guía interna salen del backend en PDF', () => {
+    expect(urlImpreso('vale', 'm1')).toBe('/api/v1/inventario/movimientos/m1/vale');
+    expect(urlImpreso('acta', 'c1')).toBe('/api/v1/inventario/conteos/c1/acta');
+    expect(urlImpreso('guia', 't1')).toBe('/api/v1/inventario/traslados/t1/guia-interna');
   });
 });

@@ -1341,9 +1341,27 @@ export interface CompraGuardar {
   motivoNota: string | null;
   glosa: string | null;
   detraccionCodigo: string | null;
+  percepcion: PercepcionGuardar | null;
   totalDocumento: number | null;
   lineas: LineaCompraGuardar[];
   recepcionIds: string[];
+}
+
+/** Percepción del IGV que cobró un proveedor agente de percepción (Ley 29173), en soles. */
+export interface PercepcionGuardar {
+  porcentaje: number;
+  /** Sin monto, el que resulta de la tasa; con monto, el del comprobante del proveedor. */
+  monto: number | null;
+  /** Serie y número del comprobante de percepción (P001-123); null si va en la misma factura. */
+  comprobante: string | null;
+  fecha: string | null;
+}
+
+export interface Percepcion {
+  readonly porcentaje: number;
+  readonly monto: number;
+  readonly comprobante: string | null;
+  readonly fecha: string;
 }
 
 export interface LineaCompra {
@@ -1415,6 +1433,7 @@ export interface Compra {
     readonly porcentaje: number;
     readonly monto: number;
   } | null;
+  readonly percepcion: Percepcion | null;
   readonly estado: EstadoCompra;
   readonly movimientoId: string | null;
   readonly ajusteMovimientoId: string | null;
@@ -1467,6 +1486,7 @@ export interface CatalogosCompras {
     readonly porcentaje: number;
     readonly umbral: number;
   }[];
+  readonly percepciones: { readonly porcentaje: number; readonly descripcion: string }[];
   readonly tasaIgv: number;
 }
 
@@ -1682,9 +1702,12 @@ export interface CotizacionGuardar extends PedidoGuardar {
 
 // --- Facturación ---
 
-/** Lo que emite facturación: boletas, facturas, notas de crédito (07) y guías de remisión (09). */
+/**
+ * Lo que emite facturación: boletas, facturas, notas de crédito (07) y débito (08), guías de
+ * remisión (09) y comprobantes de retención (20).
+ */
 export type TipoComprobanteEmitido =
-  TipoComprobanteVenta | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'GUIA_REMISION';
+  TipoComprobanteVenta | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'GUIA_REMISION' | 'RETENCION';
 
 /**
  * PENDIENTE_ENVIO: aún no lo recibe el facturador (se reintenta solo). ENVIADO: espera respuesta
@@ -1884,6 +1907,10 @@ export interface GuiaRemision {
   readonly ultimoError: string | null;
   readonly fechaEnvio: string | null;
   readonly creadoPor: string | null;
+  /** Baja registrada después de hacerla en SUNAT Operaciones en Línea. */
+  readonly bajaMotivo: string | null;
+  readonly bajaFecha: string | null;
+  readonly bajaUsuario: string | null;
 }
 
 // --- Caja ---
@@ -2140,13 +2167,20 @@ export interface PedidoPendiente {
   readonly vendedor: string;
   readonly total: number;
   readonly lineas: {
+    readonly articuloId: string;
     readonly codigo: string;
     readonly descripcion: string;
     readonly unidad: string;
     readonly cantidad: number;
     readonly precioUnitario: number;
     readonly total: number;
+    /** Cuántas series hay que elegir (cantidad en unidad base). */
+    readonly cantidadBase: number;
+    /** Artículo controlado por serie: las que hay en el almacén; null si no lleva serie. */
+    readonly seriesDisponibles: string[] | null;
   }[];
+  /** Solo a un cliente agente de retención se le ofrece retener el 3 %. */
+  readonly clienteAgenteRetencion: boolean;
 }
 
 // --- Cuentas por pagar ---
@@ -2204,9 +2238,15 @@ export interface CuentaPagar {
   readonly detraccionConstancia: string | null;
   readonly detraccionFecha: string | null;
   readonly detraccionVence: string | null;
+  /** Percepción que cobra el proveedor: está incluida en el saldo. */
+  readonly percepcionSoles: number | null;
+  readonly percepcionMoneda: number | null;
+  /** La tienda es agente de retención y la cuenta está sujeta: de cada pago se retiene el 3 %. */
+  readonly retiene: boolean;
   readonly pagos: {
     readonly id: string;
     readonly fecha: string;
+    /** Lo que canceló de la deuda (con la retención). */
     readonly monto: number;
     readonly tipo: 'PAGO' | 'NOTA_CREDITO' | 'ANULACION_NOTA';
     readonly medio: MedioPagoProveedor | null;
@@ -2214,8 +2254,27 @@ export interface CuentaPagar {
     readonly banco: string | null;
     readonly usuario: string;
     readonly registrado: string;
+    readonly retencion: number | null;
+    readonly retencionSoles: number | null;
+    readonly retencionId: string | null;
+    readonly comprobanteRetencion: string | null;
   }[];
   readonly avisos: string[];
+}
+
+/** Lo que deben los clientes (en soles) por antigüedad. */
+export interface ResumenCobrar {
+  readonly antiguedad: {
+    readonly moneda: Moneda;
+    readonly porVencer: number;
+    readonly vencido1a30: number;
+    readonly vencido31a60: number;
+    readonly vencido61a90: number;
+    readonly vencidoMas90: number;
+    readonly total: number;
+  };
+  readonly vencenEn7Dias: number;
+  readonly clientesConDeudaVencida: number;
 }
 
 export interface ResumenPagar {
@@ -2259,9 +2318,28 @@ export interface PagoProveedorCaja {
   readonly cuentaNumero: string;
   readonly comprobante: string;
   readonly proveedorNombre: string;
+  /** Lo que canceló de la deuda. */
   readonly monto: number;
+  /** Lo retenido (agente de retención); salió de caja monto − retención. */
+  readonly retencion: number;
+  readonly efectivo: number;
   readonly saldo: number;
   readonly fecha: string;
+}
+
+/** Comprobante de retención (tipo 20) que emite la tienda como agente de retención. */
+export interface RetencionListado {
+  readonly id: string;
+  readonly comprobante: string;
+  readonly fechaEmision: string;
+  readonly proveedorDocumento: string;
+  readonly proveedorNombre: string;
+  readonly documentoNumero: string;
+  readonly moneda: Moneda;
+  readonly importePagado: number;
+  readonly retenidoSoles: number;
+  readonly origenNumero: string;
+  readonly estado: EstadoComprobante;
 }
 
 // --- Reportes ---
@@ -2355,4 +2433,86 @@ export interface ReporteComisiones {
   readonly hasta: string;
   readonly filas: FilaComision[];
   readonly total: number;
+}
+
+// --- Aprobaciones ---
+
+/**
+ * PENDIENTE espera a un supervisor; APROBADA espera que quien la pidió la ejecute (7 días);
+ * EJECUTADA ya surtió efecto.
+ */
+export type EstadoAprobacion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'EJECUTADA' | 'CANCELADA';
+
+export type TipoAprobacion =
+  'DESCUENTO' | 'ORDEN_COMPRA' | 'AJUSTE_INVENTARIO' | 'DEVOLUCION' | 'CREDITO';
+
+/** Operación guardada tal como se pidió (método, ruta y cuerpo), que se repite al ejecutarla. */
+export interface SolicitudAprobacion {
+  readonly id: string;
+  readonly numero: string;
+  readonly tipo: TipoAprobacion;
+  readonly estado: EstadoAprobacion;
+  readonly sucursalId: string | null;
+  readonly monto: number | null;
+  readonly resumen: string;
+  readonly documentoNumero: string | null;
+  readonly metodo: string;
+  readonly ruta: string;
+  readonly cuerpo: string | null;
+  readonly solicitante: string;
+  readonly fechaSolicitud: string;
+  readonly resueltoPor: string | null;
+  readonly fechaResolucion: string | null;
+  readonly motivo: string | null;
+  readonly fechaEjecucion: string | null;
+  readonly vencida: boolean;
+  readonly propia: boolean;
+  readonly puedeAprobar: boolean;
+}
+
+export interface PendientesAprobacion {
+  readonly porAprobar: number;
+  readonly aprobadasPorEjecutar: number;
+}
+
+// --- SIRE (registro de compras) ---
+
+export interface TicketSire {
+  readonly numero: string | null;
+  readonly estado: string | null;
+  readonly descripcion: string | null;
+  readonly finalizado: boolean;
+  readonly exitoso: boolean;
+}
+
+/**
+ * COINCIDE; IMPORTE_DISTINTO; FALTA_REGISTRAR (en SUNAT, no en el sistema: se pierde crédito
+ * fiscal); OTRO_PERIODO (registrado en otro mes); NO_ESTA_EN_SUNAT (no electrónico, anulado…).
+ */
+export type EstadoConciliacionSire =
+  'COINCIDE' | 'IMPORTE_DISTINTO' | 'FALTA_REGISTRAR' | 'OTRO_PERIODO' | 'NO_ESTA_EN_SUNAT';
+
+export interface FilaConciliacionSire {
+  readonly estado: EstadoConciliacionSire;
+  readonly tipo: string;
+  readonly comprobante: string;
+  readonly rucProveedor: string;
+  readonly proveedor: string | null;
+  readonly fechaEmision: string | null;
+  readonly moneda: string | null;
+  readonly totalSunat: number | null;
+  readonly totalSistema: number | null;
+  readonly compraId: string | null;
+  readonly compraNumero: string | null;
+  readonly fechaContable: string | null;
+}
+
+export interface ConciliacionSire {
+  readonly periodo: string;
+  readonly enSunat: number;
+  readonly enSistema: number;
+  readonly coinciden: number;
+  readonly diferencias: number;
+  readonly igvSunat: number;
+  readonly filas: FilaConciliacionSire[];
 }

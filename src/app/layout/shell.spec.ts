@@ -19,7 +19,7 @@ describe('Shell', () => {
     const enlaces = [...html.querySelectorAll('#menu-principal a')].map((a) =>
       a.textContent?.trim(),
     );
-    expect(enlaces).toEqual(['Inicio', 'Usuarios', 'Auditoría']);
+    expect(enlaces).toEqual(['Inicio', 'Aprobaciones', 'Ayuda', 'Usuarios', 'Auditoría']);
     expect(html.querySelector('a[href="#contenido"]')?.textContent).toContain(
       'Saltar al contenido',
     );

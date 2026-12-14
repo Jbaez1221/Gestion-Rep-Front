@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,7 +25,7 @@ import { UsuariosApi } from './usuarios.api';
 
 @Component({
   selector: 'app-usuario-detalle',
-  imports: [ReactiveFormsModule, RouterLink, ErrorApi],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, ErrorApi],
   templateUrl: './usuario-detalle.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -67,7 +68,12 @@ export class UsuarioDetalle implements OnInit {
     const id = this.id();
     if (id) {
       this.formulario.controls.username.disable();
-      void this.cargar(id);
+      void this.cargar(id).then(() => {
+        // Su propio usuario lo cambia otro administrador: aquí queda en solo lectura.
+        if (this.esUnoMismo()) {
+          this.formulario.disable();
+        }
+      });
     }
     const permiso = id ? PERMISOS.usuariosEditar : PERMISOS.usuariosCrear;
     if (!this.sesion.tiene(permiso)) {
@@ -132,6 +138,17 @@ export class UsuarioDetalle implements OnInit {
     this.seleccionadas.set(nuevas);
   }
 
+  protected readonly bloqueoTemporal = computed(() => {
+    const hasta = this.usuario()?.bloqueadoHasta;
+    return !!hasta && new Date(hasta).getTime() > Date.now();
+  });
+
+  /** Guardar levanta el bloqueo por intentos fallidos. */
+  protected async desbloquear(): Promise<void> {
+    this.formulario.controls.bloqueado.setValue(false);
+    await this.guardar();
+  }
+
   protected async guardar(): Promise<void> {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -176,6 +193,7 @@ export class UsuarioDetalle implements OnInit {
       titulo: 'Restablecer contraseña',
       mensaje: `Se generará una nueva contraseña provisional y se cerrarán las sesiones de ${u.username}.`,
       etiqueta: 'Escriba el usuario para confirmar',
+      faltaMensaje: 'Escriba el usuario para confirmar.',
       aceptar: 'Restablecer',
       peligro: true,
       maximo: 50,

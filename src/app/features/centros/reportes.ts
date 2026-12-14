@@ -33,6 +33,11 @@ export class ReportesCentros implements OnInit {
     void this.cargar();
   }
 
+  protected excel(reporte: 'costos' | 'resultado' | 'funcion'): string {
+    const { anio, mes } = this.filtro.getRawValue();
+    return this.api.urlExcelReporte(reporte, anio, mes);
+  }
+
   protected async cargar(): Promise<void> {
     const { anio, mes } = this.filtro.getRawValue();
     try {

@@ -102,6 +102,7 @@ function apiFalsa() {
     actualizar: vi.fn(() => of(SOCIO)),
     cambiarEstado: vi.fn(() => of({ ...SOCIO, bloqueado: true, motivoBloqueo: 'Deuda' })),
     actualizarSunat: vi.fn(() => of({ ...SOCIO, condicionSunat: 'NO HABIDO' })),
+    regimenes: vi.fn(() => of({ ...SOCIO, agenteRetencion: true })),
     consultarRuc: vi.fn(() =>
       of({
         ruc: '20131312955',
@@ -329,6 +330,12 @@ describe('SocioDetalle', () => {
     boton('Actualizar desde SUNAT')?.click();
     await estable();
     expect(api.actualizarSunat).toHaveBeenCalledWith('s1');
+    html.querySelector<HTMLInputElement>('#so-agente-retencion')?.click();
+    await estable();
+    expect(api.regimenes).toHaveBeenCalledWith(
+      's1',
+      expect.objectContaining({ agenteRetencion: true }),
+    );
     html.querySelector<HTMLInputElement>('input[formcontrolname=bloqueado]')?.click();
     await estable();
     escribir('#so-motivo', 'Deuda');

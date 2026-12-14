@@ -81,6 +81,11 @@ export class CajaOperar implements OnInit {
   protected readonly error = signal<Problema | null>(null);
   protected readonly seccion = signal<Seccion>('pedidos');
   protected readonly autorizarCredito = signal(false);
+  /** Series elegidas por artículo, para los controlados por serie. */
+  protected readonly series = signal<Record<string, string[]>>({});
+  protected readonly lineasConSerie = computed(() =>
+    (this.cobrando()?.lineas ?? []).filter((l) => l.seriesDisponibles !== null),
+  );
   /** Formato de la impresora de esta caja (ticket o A4). */
   protected readonly formatoCaja = computed<FormatoImpreso>(
     () => this.sesion()?.formatoImpresion ?? 'TICKET_80',
@@ -146,7 +151,7 @@ export class CajaOperar implements OnInit {
   /** Régimen de retenciones del IGV: facturas de más de S/ 700. */
   protected readonly admiteRetencion = computed(() => {
     const p = this.cobrando();
-    return !!p && p.tipoComprobante === 'FACTURA' && p.total > 700;
+    return !!p && p.clienteAgenteRetencion && p.tipoComprobante === 'FACTURA' && p.total > 700;
   });
   protected readonly falta = computed(() => {
     const total = this.cobrando()?.total ?? 0;
@@ -239,6 +244,7 @@ export class CajaOperar implements OnInit {
     this.ultimoCobro.set(null);
     this.ultimaDevolucion.set(null);
     this.autorizarCredito.set(false);
+    this.series.set({});
     this.pagos.clear();
     this.pagos.push(this.nuevoPago('EFECTIVO', p.total));
   }
@@ -253,6 +259,21 @@ export class CajaOperar implements OnInit {
     this.pagos.push(this.nuevoPago('RETENCION', retencion));
   }
 
+  protected serieElegida(articuloId: string, serie: string): boolean {
+    return (this.series()[articuloId] ?? []).includes(serie);
+  }
+
+  /** Marca o desmarca una serie, sin pasar de las que pide la línea. */
+  protected alternarSerie(articuloId: string, serie: string, maximo: number): void {
+    const actuales = this.series()[articuloId] ?? [];
+    const nuevas = actuales.includes(serie)
+      ? actuales.filter((x) => x !== serie)
+      : actuales.length < maximo
+        ? [...actuales, serie]
+        : actuales;
+    this.series.set({ ...this.series(), [articuloId]: nuevas });
+  }
+
   protected agregarPago(): void {
     this.pagos.push(this.nuevoPago('TARJETA', this.falta() || null));
   }
@@ -264,6 +285,17 @@ export class CajaOperar implements OnInit {
       this.pagos.markAllAsTouched();
       return;
     }
+    const sinSeries = this.lineasConSerie().find(
+      (l) => (this.series()[l.articuloId] ?? []).length !== l.cantidadBase,
+    );
+    if (sinSeries) {
+      this.error.set({
+        status: 422,
+        title: 'Faltan series',
+        detail: `Elija ${sinSeries.cantidadBase} número(s) de serie para ${sinSeries.codigo}.`,
+      });
+      return;
+    }
     try {
       this.error.set(null);
       const pagos = this.pagos.getRawValue().map((x) => ({
@@ -272,7 +304,7 @@ export class CajaOperar implements OnInit {
         referencia: porCobrar(x.medio) ? null : x.referencia || null,
       }));
       const cobro = await this.envioCobro.enviar((clave) =>
-        this.api.cobrar(s.id, p.id, pagos, this.autorizarCredito(), clave),
+        this.api.cobrar(s.id, p.id, pagos, this.autorizarCredito(), clave, this.series()),
       );
       if (!cobro) return;
       this.ultimoCobro.set(cobro);

@@ -101,6 +101,7 @@ import { CajaApi } from './caja.api';
                   <option value="NOTA_CREDITO">Nota de crédito</option>
                   <option value="NOTA_DEBITO">Nota de débito</option>
                   <option value="GUIA_REMISION">Guía de remisión</option>
+                  <option value="RETENCION">Comprobante de retención</option>
                 </select>
               </div>
               <div>
@@ -311,6 +312,11 @@ export class ConfiguracionCaja implements OnInit {
   protected async crearSerie(): Promise<void> {
     if (this.serie.invalid) {
       this.serie.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Serie incompleta',
+        detail: 'Indique la serie (4 letras o números), el tipo y la sucursal.',
+      });
       return;
     }
     const v = this.serie.getRawValue();
@@ -369,6 +375,12 @@ export class ConfiguracionCaja implements OnInit {
   protected async guardarCaja(): Promise<void> {
     if (this.caja.invalid) {
       this.caja.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Caja incompleta',
+        detail:
+          'Indique código, nombre, sucursal y las series de boleta y de factura (créelas antes en "Series").',
+      });
       return;
     }
     const v = this.caja.getRawValue();

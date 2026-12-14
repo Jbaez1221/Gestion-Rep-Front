@@ -283,6 +283,35 @@
                 Cliente agente de retención: retener 3 %
               </button>
             }
+            @for (l of lineasConSerie(); track l.articuloId) {
+              <fieldset class="space-y-1 rounded border border-borde p-2">
+                <legend class="text-sm font-semibold">
+                  Series de {{ l.codigo }} (elija {{ l.cantidadBase }})
+                </legend>
+                @if (l.seriesDisponibles!.length < l.cantidadBase) {
+                  <p class="text-xs text-peligro-texto">
+                    En el almacén hay {{ l.seriesDisponibles!.length }} serie(s): no alcanza.
+                  </p>
+                }
+                <div class="flex flex-wrap gap-2">
+                  @for (serie of l.seriesDisponibles; track serie) {
+                    <label class="flex items-center gap-1 font-mono text-xs">
+                      <input
+                        type="checkbox"
+                        [attr.data-serie]="serie"
+                        [checked]="serieElegida(l.articuloId, serie)"
+                        [disabled]="
+                          !serieElegida(l.articuloId, serie) &&
+                          (series()[l.articuloId] ?? []).length >= l.cantidadBase
+                        "
+                        (change)="alternarSerie(l.articuloId, serie, l.cantidadBase)"
+                      />
+                      {{ serie }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            }
             @if (retenido() > 0) {
               <p class="text-xs text-texto-2">
                 S/ {{ retenido() | number: '1.2-2' }} retenidos quedan por cobrar hasta que el

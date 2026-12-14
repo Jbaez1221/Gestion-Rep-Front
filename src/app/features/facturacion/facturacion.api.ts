@@ -8,6 +8,7 @@ import {
   ArchivoComprobante,
   ComprobanteVenta,
   ComprobanteVentaListado,
+  EstadoComprobante,
   FormatoImpreso,
   GuiaRemision,
   GuiaRemisionListado,
@@ -15,6 +16,7 @@ import {
   MotivoTraslado,
   Pagina,
   NotaDebitoGuardar,
+  RetencionListado,
   SerieComprobante,
   TipoComprobanteEmitido,
 } from '../../core/modelos/api.modelos';
@@ -130,7 +132,43 @@ export class FacturacionApi {
     return this.http.post<GuiaRemision>(`${BASE}/guias/${id}/enviar`, {});
   }
 
+  /** Registra la baja hecha en SUNAT Operaciones en Línea. */
+  bajaGuia(id: string, motivo: string): Observable<GuiaRemision> {
+    return this.http.post<GuiaRemision>(`${BASE}/guias/${id}/baja`, { motivo });
+  }
+
   urlArchivoGuia(id: string, tipo: ArchivoComprobante): string {
     return `${BASE}/guias/${id}/archivos/${tipo}`;
+  }
+
+  retenciones(f: {
+    texto?: string;
+    estado?: EstadoComprobante | '';
+    desde?: string;
+    hasta?: string;
+    pagina?: number;
+  }): Observable<Pagina<RetencionListado>> {
+    return this.http.get<Pagina<RetencionListado>>(`${BASE}/retenciones`, {
+      params: aParametros({
+        texto: f.texto?.trim(),
+        estado: f.estado,
+        desde: f.desde,
+        hasta: f.hasta,
+        pagina: f.pagina,
+      }),
+    });
+  }
+
+  enviarRetencion(id: string): Observable<unknown> {
+    return this.http.post(`${BASE}/retenciones/${id}/enviar`, {});
+  }
+
+  urlArchivoRetencion(id: string, tipo: ArchivoComprobante): string {
+    return `${BASE}/retenciones/${id}/archivos/${tipo}`;
+  }
+
+  /** Retenciones del mes para la declaración (PDT 626). */
+  urlRegistroRetenciones(anio: number, mes: number): string {
+    return `${BASE}/retenciones/registro/excel?anio=${anio}&mes=${mes}`;
   }
 }

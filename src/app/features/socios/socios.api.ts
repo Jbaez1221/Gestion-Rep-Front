@@ -72,6 +72,18 @@ export class SociosApi {
     return this.http.patch<Socio>(`${BASE}/${id}/estado`, estado);
   }
 
+  /** Padrones de SUNAT marcados a mano (la consulta de RUC no los informa). */
+  regimenes(
+    id: string,
+    r: {
+      agenteRetencion: boolean | null;
+      agentePercepcion: boolean | null;
+      buenContribuyente: boolean | null;
+    },
+  ): Observable<Socio> {
+    return this.http.put<Socio>(`${BASE}/${id}/regimenes`, r);
+  }
+
   actualizarSunat(id: string): Observable<Socio> {
     return this.http.post<Socio>(`${BASE}/${id}/actualizar-sunat`, {});
   }

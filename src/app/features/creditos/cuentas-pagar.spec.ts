@@ -60,6 +60,9 @@ const CUENTA: CuentaPagar = {
   detraccionConstancia: null,
   detraccionFecha: null,
   detraccionVence: '2026-11-07',
+  percepcionSoles: 23.6,
+  percepcionMoneda: 23.6,
+  retiene: true,
   pagos: [
     {
       id: 'p1',
@@ -71,6 +74,10 @@ const CUENTA: CuentaPagar = {
       banco: null,
       usuario: 'ana',
       registrado: '2026-10-05T10:00:00Z',
+      retencion: null,
+      retencionSoles: null,
+      retencionId: null,
+      comprobanteRetencion: null,
     },
     {
       id: 'p2',
@@ -82,6 +89,25 @@ const CUENTA: CuentaPagar = {
       banco: null,
       usuario: 'ana',
       registrado: '2026-10-06T10:00:00Z',
+      retencion: null,
+      retencionSoles: null,
+      retencionId: null,
+      comprobanteRetencion: null,
+    },
+    {
+      id: 'p3',
+      fecha: '2026-10-07',
+      monto: 100,
+      tipo: 'PAGO',
+      medio: 'TRANSFERENCIA',
+      referencia: 'OP-1',
+      banco: 'BCP',
+      usuario: 'ana',
+      registrado: '2026-10-07T10:00:00Z',
+      retencion: 3,
+      retencionSoles: 3,
+      retencionId: 'r1',
+      comprobanteRetencion: 'R001-00000001',
     },
   ],
   avisos: [
@@ -294,6 +320,10 @@ describe('Cuentas por pagar', () => {
     expect(html.textContent).toContain('Deposite la detracción');
     expect(html.textContent).toContain('Anulación de nota');
     expect(html.textContent).toContain('cta. 00-123-456789');
+    expect(html.textContent).toContain('Incluida en el saldo');
+    expect(html.textContent).toContain('R001-00000001');
+    expect(html.textContent).toContain('Se retienen S/ 31.14');
+    expect(html.textContent).toContain('transfiera S/ 1,006.86');
     expect(html.querySelector<HTMLInputElement>('#pp-monto')?.value).toBe('1038');
     boton('Registrar pago')?.click();
     await estable();

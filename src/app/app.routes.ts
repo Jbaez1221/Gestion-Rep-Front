@@ -1,9 +1,12 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
-import { autenticadoGuard, invitadoGuard, permisoGuard } from './core/auth/guards';
+import {
+  autenticadoGuard,
+  invitadoGuard,
+  permisoGuard,
+  seccionCreditosGuard,
+} from './core/auth/guards';
 import { PERMISOS } from './core/auth/permisos';
-import { SesionService } from './core/auth/sesion.service';
 
 export const routes: Routes = [
   {
@@ -254,6 +257,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/compras/tipos-cambio').then((m) => m.TiposCambio),
           },
+          {
+            path: 'sire',
+            loadComponent: () =>
+              import('./features/compras/sire-compras').then((m) => m.SireCompras),
+          },
         ],
       },
       {
@@ -358,12 +366,7 @@ export const routes: Routes = [
         data: { permisos: [PERMISOS.creditosLeer, PERMISOS.creditosPagarLeer] },
         loadComponent: () => import('./features/creditos/creditos').then((m) => m.CreditosPagina),
         children: [
-          {
-            path: '',
-            pathMatch: 'full',
-            redirectTo: () =>
-              inject(SesionService).tiene(PERMISOS.creditosLeer) ? 'cobrar' : 'pagar',
-          },
+          { path: '', pathMatch: 'full', canActivate: [seccionCreditosGuard], children: [] },
           {
             path: 'cobrar',
             data: { permisos: [PERMISOS.creditosLeer] },
@@ -390,6 +393,24 @@ export const routes: Routes = [
         data: { permisos: [PERMISOS.facturacionLeer] },
         loadComponent: () =>
           import('./features/facturacion/guia-detalle').then((m) => m.GuiaDetalle),
+      },
+      {
+        path: 'ayuda',
+        title: 'Ayuda · Repuestos',
+        loadComponent: () => import('./features/ayuda/ayuda').then((m) => m.Ayuda),
+      },
+      {
+        path: 'aprobaciones',
+        title: 'Aprobaciones · Repuestos',
+        loadComponent: () =>
+          import('./features/aprobaciones/aprobaciones').then((m) => m.Aprobaciones),
+      },
+      {
+        path: 'facturacion/retenciones',
+        title: 'Comprobantes de retención · Repuestos',
+        data: { permisos: [PERMISOS.facturacionLeer] },
+        loadComponent: () =>
+          import('./features/facturacion/retenciones').then((m) => m.Retenciones),
       },
       {
         path: 'facturacion/guias',

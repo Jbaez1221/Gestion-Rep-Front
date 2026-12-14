@@ -135,10 +135,14 @@ export class PagoProveedorCajaPanel {
         this.api.pagarProveedor(this.sesionId(), c.id, Number(this.monto.value), clave),
       );
       if (!p) return;
+      const retencion =
+        p.retencion > 0
+          ? ` Se retuvieron S/ ${p.retencion.toFixed(2)}: entregue S/ ${p.efectivo.toFixed(2)}.`
+          : '';
       this.avisos.exito(
-        p.saldo === 0
+        (p.saldo === 0
           ? `Pagado: ${p.comprobante} quedó cancelada.`
-          : `Pago registrado; saldo S/ ${p.saldo.toFixed(2)}.`,
+          : `Pago registrado; saldo S/ ${p.saldo.toFixed(2)}.`) + retencion,
       );
       this.cuenta.set(null);
       this.registrado.emit(p);

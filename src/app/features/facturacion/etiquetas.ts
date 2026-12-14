@@ -14,6 +14,7 @@ export const NOMBRE_TIPO: Record<TipoComprobanteEmitido, string> = {
   NOTA_CREDITO: 'Nota de crédito',
   NOTA_DEBITO: 'Nota de débito',
   GUIA_REMISION: 'Guía de remisión',
+  RETENCION: 'Comprobante de retención',
 };
 
 /** Catálogo 20 de SUNAT (los que emite el sistema). */

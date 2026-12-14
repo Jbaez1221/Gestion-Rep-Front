@@ -44,6 +44,7 @@ import { FacturacionApi, RUTA_REGISTRO_VENTAS } from './facturacion.api';
             [ruta]="rutaRegistro"
           />
           <a routerLink="/facturacion/guias" class="btn-enlace">Guías de remisión</a>
+          <a routerLink="/facturacion/retenciones" class="btn-enlace">Retenciones</a>
         </div>
       </div>
       <form [formGroup]="filtros" (ngSubmit)="buscar(0)" class="barra-filtros">

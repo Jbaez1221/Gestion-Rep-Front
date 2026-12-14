@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -104,6 +105,15 @@ const TIPOS = {
               </p>
             </div>
           }
+          @if (c.percepcionSoles !== null) {
+            <div>
+              <p class="etiqueta">Percepción</p>
+              <p>
+                S/ {{ c.percepcionSoles | number: '1.2-2' }}
+                <span class="block text-xs text-texto-suave">Incluida en el saldo</span>
+              </p>
+            </div>
+          }
         </section>
 
         <div class="grid gap-4 lg:grid-cols-[1fr_22rem]">
@@ -118,6 +128,17 @@ const TIPOS = {
                     <span class="block text-xs text-texto-suave">
                       {{ p.referencia }}{{ p.banco ? ' · ' + p.banco : '' }} · {{ p.usuario }}
                     </span>
+                    @if (p.retencion !== null) {
+                      <span class="block text-xs text-texto-suave">
+                        Retención {{ p.retencion | number: '1.2-2' }} ·
+                        <a
+                          class="text-texto-acento hover:underline"
+                          routerLink="/facturacion/retenciones"
+                          [queryParams]="{ texto: p.comprobanteRetencion }"
+                          >{{ p.comprobanteRetencion }}</a
+                        >
+                      </span>
+                    }
                   </span>
                   <span
                     class="font-semibold"
@@ -169,6 +190,14 @@ const TIPOS = {
                       <input id="pp-banco" class="campo" formControlName="banco" />
                     </div>
                   </div>
+                  @if (retencionPropuesta(); as r) {
+                    <p class="text-xs text-aviso-texto">
+                      Se retienen {{ simbolo[c.moneda] }} {{ r.retencion | number: '1.2-2' }} (3 %;
+                      en soles al tipo de cambio del día) y se emite el comprobante de retención:
+                      transfiera {{ simbolo[c.moneda] }} {{ r.neto | number: '1.2-2' }} al
+                      proveedor.
+                    </p>
+                  }
                   <button type="submit" class="btn-primario">Registrar pago</button>
                 </form>
               }
@@ -230,6 +259,16 @@ export class CuentaPagarDetalle implements OnInit {
     referencia: ['', [Validators.required, Validators.maxLength(60)]],
     banco: ['', Validators.maxLength(60)],
   });
+  private readonly montoPago = toSignal(this.pago.controls.monto.valueChanges, {
+    initialValue: null,
+  });
+  /** Agente de retención: el monto cancela la deuda y al proveedor se le entrega el 97 %. */
+  protected readonly retencionPropuesta = computed(() => {
+    const monto = Number(this.montoPago() ?? 0);
+    if (!this.cuenta()?.retiene || !(monto > 0)) return null;
+    const retencion = Math.round(monto * 3) / 100;
+    return { retencion, neto: Math.round((monto - retencion) * 100) / 100 };
+  });
   protected readonly constancia = this.fb.group({
     numero: ['', [Validators.required, Validators.pattern(/^[0-9A-Za-z-]{4,20}$/)]],
     fecha: [hoyEnLima(), Validators.required],
@@ -252,6 +291,12 @@ export class CuentaPagarDetalle implements OnInit {
   protected async pagar(): Promise<void> {
     if (this.pago.invalid) {
       this.pago.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Pago incompleto',
+        detail:
+          'Indique el medio, la fecha, el monto (mayor que cero) y el N.° de operación o de cheque.',
+      });
       return;
     }
     const v = this.pago.getRawValue();
@@ -279,6 +324,12 @@ export class CuentaPagarDetalle implements OnInit {
   protected async depositar(): Promise<void> {
     if (this.constancia.invalid) {
       this.constancia.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Constancia incompleta',
+        detail:
+          'Escriba el N.° de constancia del depósito en el Banco de la Nación (4 a 20 letras o números) y su fecha.',
+      });
       return;
     }
     const v = this.constancia.getRawValue();

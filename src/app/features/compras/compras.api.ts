@@ -22,6 +22,8 @@ import {
   SugerenciaCompra,
   TipoCambio,
   TipoComprobante,
+  ConciliacionSire,
+  TicketSire,
 } from '../../core/modelos/api.modelos';
 
 export interface FiltroCompras {
@@ -187,5 +189,23 @@ export class ComprasApi {
 
   registrarTipoCambio(fecha: string, compra: number, venta: number): Observable<TipoCambio> {
     return this.http.put<TipoCambio>(`${BASE}/tipos-cambio`, { fecha, compra, venta });
+  }
+
+  // --- SIRE (registro de compras) ---
+
+  conciliacionSire(anio: number, mes: number): Observable<ConciliacionSire> {
+    return this.http.get<ConciliacionSire>(`${BASE}/sire/conciliacion`, { params: { anio, mes } });
+  }
+
+  propuestaSire(anio: number, mes: number): Observable<TicketSire> {
+    return this.http.post<TicketSire>(`${BASE}/sire/propuesta`, null, { params: { anio, mes } });
+  }
+
+  ticketSire(numero: string): Observable<TicketSire> {
+    return this.http.get<TicketSire>(`${BASE}/sire/tickets/${encodeURIComponent(numero)}`);
+  }
+
+  aceptarSire(anio: number, mes: number): Observable<TicketSire> {
+    return this.http.post<TicketSire>(`${BASE}/sire/aceptar`, null, { params: { anio, mes } });
   }
 }

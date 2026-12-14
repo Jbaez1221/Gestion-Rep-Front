@@ -19,6 +19,11 @@ import { UsuariosApi } from './usuarios.api';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsuariosLista {
+  /** Bloqueado por intentos fallidos (se levanta solo a la hora indicada o con «Desbloquear»). */
+  protected bloqueoTemporal(u: { bloqueadoHasta: string | null }): boolean {
+    return !!u.bloqueadoHasta && new Date(u.bloqueadoHasta).getTime() > Date.now();
+  }
+
   private readonly api = inject(UsuariosApi);
   protected readonly sesion = inject(SesionService);
   protected readonly permisos = PERMISOS;

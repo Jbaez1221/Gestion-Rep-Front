@@ -7,12 +7,14 @@ import { of, throwError } from 'rxjs';
 
 import { ComprobanteVenta, GuiaRemision } from '../../core/modelos/api.modelos';
 import { pagina } from '../../testing/datos';
+import { DialogosService } from '../../shared/ui/dialogos';
 import { sesionFalsa } from '../../testing/sesion-falsa';
 import { ComprobanteDetalle } from './comprobante-detalle';
 import { Comprobantes } from './comprobantes';
 import { FacturacionApi, RUTA_REGISTRO_VENTAS } from './facturacion.api';
 import { GuiaDetalle } from './guia-detalle';
 import { Guias } from './guias';
+import { Retenciones } from './retenciones';
 
 const COMPROBANTE: ComprobanteVenta = {
   id: 'cv1',
@@ -103,6 +105,9 @@ const GUIA: GuiaRemision = {
   ultimoError: null,
   fechaEnvio: null,
   creadoPor: 'ana',
+  bajaMotivo: null,
+  bajaFecha: null,
+  bajaUsuario: null,
 };
 
 const ACEPTADA: ComprobanteVenta = {
@@ -142,6 +147,8 @@ const DEBITO: ComprobanteVenta = {
   motivoNota: '01',
   descripcionMotivo: 'Intereses por 15 días',
 };
+
+const dialogos = { pedirTexto: vi.fn(() => Promise.resolve('Recogió en tienda')) };
 
 function configurar(permisos = ['facturacion:read']) {
   const api = {
@@ -211,8 +218,44 @@ function configurar(permisos = ['facturacion:read']) {
         ]),
       ),
     ),
+    retenciones: vi.fn(() =>
+      of(
+        pagina([
+          {
+            id: 'r1',
+            comprobante: 'R001-00000001',
+            fechaEmision: '2026-11-16',
+            proveedorDocumento: '20100070970',
+            proveedorNombre: 'DISTRIBUIDORA SAC',
+            documentoNumero: 'F001-123',
+            moneda: 'PEN' as const,
+            importePagado: 590,
+            retenidoSoles: 17.7,
+            origenNumero: 'CP-00000001',
+            estado: 'ERROR' as const,
+          },
+        ]),
+      ),
+    ),
+    enviarRetencion: vi.fn(() => of({})),
+    urlArchivoRetencion: vi.fn(
+      (id: string, tipo: string) => `/api/v1/facturacion/retenciones/${id}/archivos/${tipo}`,
+    ),
+    urlRegistroRetenciones: vi.fn(
+      (anio: number, mes: number) =>
+        `/api/v1/facturacion/retenciones/registro/excel?anio=${anio}&mes=${mes}`,
+    ),
     guia: vi.fn(() => of(GUIA)),
     enviarGuia: vi.fn(() => of({ ...GUIA, estado: 'ACEPTADO' as const })),
+    bajaGuia: vi.fn(() =>
+      of({
+        ...GUIA,
+        estado: 'ANULADO' as const,
+        bajaMotivo: 'Recogió en tienda',
+        bajaFecha: '2026-11-17',
+        bajaUsuario: 'ana',
+      }),
+    ),
     urlArchivoGuia: vi.fn(
       (id: string, tipo: string) => `/api/v1/facturacion/guias/${id}/archivos/${tipo}`,
     ),
@@ -227,6 +270,7 @@ function configurar(permisos = ['facturacion:read']) {
       provideRouter([]),
       sesionFalsa(permisos).proveedor,
       { provide: FacturacionApi, useValue: api },
+      { provide: DialogosService, useValue: dialogos },
     ],
   });
   return api;
@@ -297,6 +341,18 @@ describe('FacturacionApi (contrato)', () => {
     api.enviarGuia('g1').subscribe();
     espera('POST', '/api/v1/facturacion/guias/g1/enviar');
     expect(api.urlArchivoGuia('g1', 'PDF')).toBe('/api/v1/facturacion/guias/g1/archivos/PDF');
+    api.bajaGuia('g1', 'x').subscribe();
+    espera('POST', '/api/v1/facturacion/guias/g1/baja', { motivo: 'x' });
+    api.retenciones({ texto: ' R001 ', estado: 'ERROR', pagina: 2 }).subscribe();
+    espera('GET', '/api/v1/facturacion/retenciones?texto=R001&estado=ERROR&pagina=2');
+    api.enviarRetencion('r1').subscribe();
+    espera('POST', '/api/v1/facturacion/retenciones/r1/enviar');
+    expect(api.urlArchivoRetencion('r1', 'XML')).toBe(
+      '/api/v1/facturacion/retenciones/r1/archivos/XML',
+    );
+    expect(api.urlRegistroRetenciones(2026, 11)).toBe(
+      '/api/v1/facturacion/retenciones/registro/excel?anio=2026&mes=11',
+    );
     http.verify();
   });
 });
@@ -735,5 +791,89 @@ describe('Guías de remisión', () => {
       ?.click();
     await estable();
     expect(html.querySelector('[role=alert]')).not.toBeNull();
+  });
+});
+
+describe('Comprobantes de retención', () => {
+  it('lista, filtra, descarga el registro del mes y reenvía los que tienen error', async () => {
+    const api = configurar(['facturacion:read', 'facturacion:enviar']);
+    const { html, estable } = await crear(Retenciones);
+    expect(html.textContent).toContain('R001-00000001');
+    expect(html.textContent).toContain('DISTRIBUIDORA SAC');
+    expect(html.textContent).toContain('17.70');
+    expect(html.querySelector('a[target=_blank]')?.getAttribute('href')).toBe(
+      '/api/v1/facturacion/retenciones/r1/archivos/PDF',
+    );
+    const periodo = html.querySelector<HTMLInputElement>('#re-periodo');
+    if (periodo) {
+      periodo.value = '2026-10';
+      periodo.dispatchEvent(new Event('input'));
+    }
+    await estable();
+    expect(html.querySelector('a[download]')?.getAttribute('href')).toBe(
+      '/api/v1/facturacion/retenciones/registro/excel?anio=2026&mes=10',
+    );
+    const estado = html.querySelector<HTMLSelectElement>('#re-estado');
+    if (estado) {
+      estado.value = 'ERROR';
+      estado.dispatchEvent(new Event('change'));
+    }
+    html.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await estable();
+    expect(api.retenciones).toHaveBeenLastCalledWith(
+      expect.objectContaining({ estado: 'ERROR', desde: undefined, pagina: 0 }),
+    );
+    [...html.querySelectorAll('button')].find((b) => b.textContent?.includes('Enviar'))?.click();
+    await estable();
+    expect(api.enviarRetencion).toHaveBeenCalledWith('r1');
+  });
+
+  it('sin permiso de envío no ofrece reenviar y muestra los errores', async () => {
+    const api = configurar();
+    const { html } = await crear(Retenciones);
+    expect(
+      [...html.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Enviar'),
+    ).toBe(false);
+    api.retenciones.mockReturnValue(throwError(() => new Error('x')));
+    expect((await crear(Retenciones)).html.querySelector('[role=alert]')).not.toBeNull();
+  });
+});
+
+describe('Baja de guía', () => {
+  it('registra la baja hecha en SUNAT de una guía aceptada', async () => {
+    const api = configurar(['facturacion:read', 'facturacion.guia:create']);
+    api.guia.mockReturnValue(of({ ...GUIA, estado: 'ACEPTADO' as const }));
+    const { html, estable } = await crear(GuiaDetalle, { id: 'g1' });
+    [...html.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Registrar baja'))
+      ?.click();
+    await estable();
+    expect(api.bajaGuia).toHaveBeenCalledWith('g1', 'Recogió en tienda');
+    expect(html.textContent).toContain('Dada de baja en SUNAT');
+    expect(html.textContent).toContain('Recogió en tienda');
+    expect(
+      [...html.querySelectorAll('button')].some((b) => b.textContent?.includes('Registrar baja')),
+    ).toBe(false);
+  });
+
+  it('sin permiso no la ofrece; el error se muestra', async () => {
+    const api = configurar();
+    api.guia.mockReturnValue(of({ ...GUIA, estado: 'ACEPTADO' as const }));
+    const sin = await crear(GuiaDetalle, { id: 'g1' });
+    expect(
+      [...sin.html.querySelectorAll('button')].some((b) =>
+        b.textContent?.includes('Registrar baja'),
+      ),
+    ).toBe(false);
+    TestBed.resetTestingModule();
+    const otra = configurar(['facturacion:read', 'facturacion.guia:create']);
+    otra.guia.mockReturnValue(of({ ...GUIA, estado: 'ACEPTADO' as const }));
+    otra.bajaGuia.mockReturnValue(throwError(() => new Error('x')));
+    const con = await crear(GuiaDetalle, { id: 'g1' });
+    [...con.html.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Registrar baja'))
+      ?.click();
+    await con.estable();
+    expect(con.html.querySelector('[role=alert]')).not.toBeNull();
   });
 });
