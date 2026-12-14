@@ -12,6 +12,7 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
+import { aprobacionInterceptor } from './core/http/aprobacion.interceptor';
 import { actividadInterceptor } from './core/http/actividad.interceptor';
 import { idSolicitudInterceptor } from './core/http/id-solicitud.interceptor';
 import { sesionInterceptor } from './core/http/sesion.interceptor';
@@ -34,6 +35,7 @@ export const appConfig: ApplicationConfig = {
         idSolicitudInterceptor,
         tiempoLimiteInterceptor,
         sesionInterceptor,
+        aprobacionInterceptor,
       ]),
     ),
     { provide: LOCALE_ID, useValue: 'es-PE' },

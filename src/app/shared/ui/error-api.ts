@@ -20,7 +20,7 @@ let siguienteId = 0;
   selector: 'app-error-api',
   template: `
     @if (problema(); as p) {
-      <div role="alert" class="peligro-caja">
+      <div role="alert" [class]="p.status === 202 ? 'aviso-caja' : 'peligro-caja'">
         <p class="font-semibold">{{ p.title }}</p>
         @if (p.detail) {
           <p class="mt-1">{{ p.detail }}</p>
