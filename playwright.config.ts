@@ -8,6 +8,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  // e2e/qa son recorridos de QA contra el entorno de la demo (backend y datos): tienen su propia
+  // configuración (e2e/qa/qa.config.ts) y no corren aquí.
+  testIgnore: ['**/qa/**'],
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
