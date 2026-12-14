@@ -192,8 +192,9 @@ const TIPOS = {
                   </div>
                   @if (retencionPropuesta(); as r) {
                     <p class="text-xs text-aviso-texto">
-                      Se retienen {{ r.retencion | number: '1.2-2' }} (3 %) y se emite el
-                      comprobante de retención: transfiera {{ r.neto | number: '1.2-2' }} al
+                      Se retienen {{ simbolo[c.moneda] }} {{ r.retencion | number: '1.2-2' }} (3 %;
+                      en soles al tipo de cambio del día) y se emite el comprobante de retención:
+                      transfiera {{ simbolo[c.moneda] }} {{ r.neto | number: '1.2-2' }} al
                       proveedor.
                     </p>
                   }
@@ -290,6 +291,12 @@ export class CuentaPagarDetalle implements OnInit {
   protected async pagar(): Promise<void> {
     if (this.pago.invalid) {
       this.pago.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Pago incompleto',
+        detail:
+          'Indique el medio, la fecha, el monto (mayor que cero) y el N.° de operación o de cheque.',
+      });
       return;
     }
     const v = this.pago.getRawValue();
@@ -317,6 +324,12 @@ export class CuentaPagarDetalle implements OnInit {
   protected async depositar(): Promise<void> {
     if (this.constancia.invalid) {
       this.constancia.markAllAsTouched();
+      this.error.set({
+        status: 400,
+        title: 'Constancia incompleta',
+        detail:
+          'Escriba el N.° de constancia del depósito en el Banco de la Nación (4 a 20 letras o números) y su fecha.',
+      });
       return;
     }
     const v = this.constancia.getRawValue();

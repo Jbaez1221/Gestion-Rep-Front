@@ -29,6 +29,14 @@ describe('Ayuda', () => {
     expect(html.textContent).toContain('SIRE');
   });
 
+  it('al gerente, que tiene todo salvo la seguridad, le abre el manual de supervisor', async () => {
+    const modulos = [...new Set(MANUALES.flatMap((m) => m.permisos))].filter(
+      (p) => !p.startsWith('usuarios') && !p.startsWith('roles'),
+    );
+    const { html } = await crear(modulos);
+    expect(html.querySelector('h2')?.textContent).toContain('Supervisor');
+  });
+
   it('sin permisos muestra el primer manual', async () => {
     const { html } = await crear([]);
     expect(html.querySelector('h2')?.textContent).toContain(MANUALES[0].titulo);

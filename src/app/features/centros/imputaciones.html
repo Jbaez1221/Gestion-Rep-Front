@@ -184,6 +184,7 @@
             @if (
               primeraDelGrupo(pagina()?.contenido ?? [], idx) &&
               !i.extornoDe &&
+              !extornada(pagina()?.contenido ?? [], i) &&
               sesion.tiene(permisos.centrosImputar)
             ) {
               <button type="button" class="btn-enlace" (click)="extornar(i)">Extornar</button>

@@ -22,6 +22,7 @@ export const NOMBRE_TIPO_APROBACION: Record<TipoAprobacion, string> = {
   ORDEN_COMPRA: 'Orden de compra',
   AJUSTE_INVENTARIO: 'Ajuste de inventario',
   DEVOLUCION: 'Devolución o anulación',
+  CREDITO: 'Venta al crédito',
 };
 
 export const ESTADO_APROBACION: Record<EstadoAprobacion, { texto: string; clase: string }> = {
@@ -202,6 +203,7 @@ export class Aprobaciones implements OnInit {
       mensaje: s.resumen,
       etiqueta: 'Comentario (opcional)',
       aceptar: 'Aprobar',
+      opcional: true,
     });
     if (motivo === null) return;
     await this.resolver(() => this.api.aprobar(s.id, motivo || null), `${s.numero} aprobada.`);

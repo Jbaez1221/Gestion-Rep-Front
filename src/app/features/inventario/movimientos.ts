@@ -81,7 +81,7 @@ export class Movimientos implements OnInit {
   });
 
   protected readonly formulario = this.fb.group({
-    tipo: ['SALDO_INICIAL' as TipoMovimiento, Validators.required],
+    tipo: ['AJUSTE_ENTRADA' as TipoMovimiento, Validators.required],
     almacenId: ['', Validators.required],
     origenId: [''],
     destinoId: [''],
@@ -114,7 +114,7 @@ export class Movimientos implements OnInit {
       if (this.sesion.tiene(PERMISOS.inventarioTransferir)) {
         this.destinos.set(await firstValueFrom(this.api.destinos()));
       }
-      if (this.sesion.tiene(PERMISOS.inventarioMover) && this.sesion.tiene(PERMISOS.centrosLeer)) {
+      if (this.sesion.tiene(PERMISOS.inventarioMover)) {
         this.centros.set(
           (await firstValueFrom(this.centrosApi.listar('COSTO'))).filter(
             (c) => c.imputable && c.activo,
@@ -180,7 +180,8 @@ export class Movimientos implements OnInit {
     this.modo.set(modo);
     this.detalle.set(null);
     this.formulario.reset({
-      tipo: 'SALDO_INICIAL',
+      // El saldo inicial se carga una sola vez (mejor por plantilla): lo habitual es un ajuste.
+      tipo: 'AJUSTE_ENTRADA',
       almacenId: this.almacenes().length === 1 ? (this.almacenes()[0]?.id ?? '') : '',
       origenId: '',
       destinoId: '',

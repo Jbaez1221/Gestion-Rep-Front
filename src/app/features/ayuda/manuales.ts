@@ -27,6 +27,43 @@ const APROBACIONES: SeccionManual = {
 
 export const MANUALES: readonly Manual[] = [
   {
+    id: 'administrador',
+    titulo: 'Administrador',
+    resumen: 'Usuarios, roles, sucursales, cajas y series, y la configuración inicial.',
+    permisos: [
+      PERMISOS.usuariosCrear,
+      PERMISOS.rolesEditar,
+      PERMISOS.sucursalesCrear,
+      PERMISOS.facturacionSeries,
+    ],
+    secciones: [
+      {
+        titulo: 'Puesta en marcha',
+        pasos: [
+          'Sucursales: registre cada tienda o almacén con su dirección, ubigeo y código de establecimiento SUNAT (0000 el domicilio fiscal).',
+          'Caja › Cajas y series: cree las series electrónicas de cada sucursal (B…, F…, BC/FC…, BD/FD…, T… y R… si es agente de retención) y las cajas.',
+          'Roles: arme los roles (vendedor, cajero, almacenero…) marcando sus permisos; los de aprobar (descuentos, ajustes, órdenes grandes, devoluciones, créditos) déjelos a los supervisores.',
+          'Usuarios: cree cada usuario con su rol y sus sucursales; entregue la contraseña provisional (se muestra una sola vez).',
+        ],
+      },
+      {
+        titulo: 'Cargas iniciales (plantillas Excel)',
+        pasos: [
+          'Artículos › Importar, Socios › Importar, Inventario › Saldos iniciales y Créditos › Carga inicial: descargue la plantilla, llénela, pulse Validar y, sin errores, Importar.',
+          'Si una fila tiene error no se guarda ninguna: corrija y vuelva a validar.',
+        ],
+      },
+      {
+        titulo: 'Seguridad',
+        pasos: [
+          'Un usuario que falla 5 veces queda bloqueado unos minutos: en su ficha aparece «Desbloquear».',
+          'Restablecer contraseña genera una provisional y cierra sus sesiones.',
+          'Auditoría muestra quién cambió qué (antes y después) y los eventos de seguridad.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'vendedor',
     titulo: 'Vendedor de mostrador',
     resumen: 'Cotizaciones, notas de pedido y descuentos.',

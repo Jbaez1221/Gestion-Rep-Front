@@ -2167,13 +2167,20 @@ export interface PedidoPendiente {
   readonly vendedor: string;
   readonly total: number;
   readonly lineas: {
+    readonly articuloId: string;
     readonly codigo: string;
     readonly descripcion: string;
     readonly unidad: string;
     readonly cantidad: number;
     readonly precioUnitario: number;
     readonly total: number;
+    /** Cuántas series hay que elegir (cantidad en unidad base). */
+    readonly cantidadBase: number;
+    /** Artículo controlado por serie: las que hay en el almacén; null si no lleva serie. */
+    readonly seriesDisponibles: string[] | null;
   }[];
+  /** Solo a un cliente agente de retención se le ofrece retener el 3 %. */
+  readonly clienteAgenteRetencion: boolean;
 }
 
 // --- Cuentas por pagar ---
@@ -2253,6 +2260,21 @@ export interface CuentaPagar {
     readonly comprobanteRetencion: string | null;
   }[];
   readonly avisos: string[];
+}
+
+/** Lo que deben los clientes (en soles) por antigüedad. */
+export interface ResumenCobrar {
+  readonly antiguedad: {
+    readonly moneda: Moneda;
+    readonly porVencer: number;
+    readonly vencido1a30: number;
+    readonly vencido31a60: number;
+    readonly vencido61a90: number;
+    readonly vencidoMas90: number;
+    readonly total: number;
+  };
+  readonly vencenEn7Dias: number;
+  readonly clientesConDeudaVencida: number;
 }
 
 export interface ResumenPagar {
@@ -2421,7 +2443,8 @@ export interface ReporteComisiones {
  */
 export type EstadoAprobacion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'EJECUTADA' | 'CANCELADA';
 
-export type TipoAprobacion = 'DESCUENTO' | 'ORDEN_COMPRA' | 'AJUSTE_INVENTARIO' | 'DEVOLUCION';
+export type TipoAprobacion =
+  'DESCUENTO' | 'ORDEN_COMPRA' | 'AJUSTE_INVENTARIO' | 'DEVOLUCION' | 'CREDITO';
 
 /** Operación guardada tal como se pidió (método, ruta y cuerpo), que se repite al ejecutarla. */
 export interface SolicitudAprobacion {

@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { SesionService } from '../../core/auth/sesion.service';
 import { Problema, aProblema } from '../../core/http/problema';
 import {
   CuentaPagarListado,
@@ -86,6 +87,17 @@ export const SIMBOLO: Record<string, string> = { PEN: 'S/', USD: 'US$' };
           <label for="cp-hasta" class="etiqueta">Vencen hasta</label>
           <input id="cp-hasta" type="date" class="campo" formControlName="venceHasta" />
         </div>
+        @if (sucursales().length > 1) {
+          <div>
+            <label for="cp-sucursal" class="etiqueta">Sucursal</label>
+            <select id="cp-sucursal" class="campo" formControlName="sucursalId">
+              <option value="">Todas</option>
+              @for (s of sucursales(); track s.id) {
+                <option [value]="s.id">{{ s.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
         <label class="flex items-center gap-2 pb-2 text-sm">
           <input id="cp-vencidas" type="checkbox" formControlName="vencidas" /> Vencidas
         </label>
@@ -134,7 +146,9 @@ export const SIMBOLO: Record<string, string> = { PEN: 'S/', USD: 'US$' };
                   }
                 </td>
                 <td class="text-right">{{ simbolo[c.moneda] }} {{ c.monto | number: '1.2-2' }}</td>
-                <td class="text-right font-semibold">{{ c.saldo | number: '1.2-2' }}</td>
+                <td class="text-right font-semibold">
+                  {{ simbolo[c.moneda] }} {{ c.saldo | number: '1.2-2' }}
+                </td>
                 <td>
                   @switch (c.estado) {
                     @case ('PAGADA') {
@@ -181,6 +195,7 @@ export class CuentasPagar implements OnInit {
   }
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly simbolo = SIMBOLO;
+  protected readonly sucursales = inject(SesionService).sucursales;
   protected readonly pagina = signal<Pagina<CuentaPagarListado> | null>(null);
   protected readonly resumen = signal<ResumenPagar | null>(null);
   protected readonly error = signal<Problema | null>(null);
@@ -190,6 +205,7 @@ export class CuentasPagar implements OnInit {
     venceHasta: [''],
     vencidas: [false],
     detraccionPendiente: [false],
+    sucursalId: [''],
   });
 
   ngOnInit(): void {

@@ -57,9 +57,19 @@ import { MANUALES, Manual } from './manuales';
 })
 export class Ayuda {
   private readonly sesion = inject(SesionService);
-  protected readonly propios = computed(
-    () => new Set(MANUALES.filter((m) => this.sesion.tieneAlguno(...m.permisos)).map((m) => m.id)),
-  );
+  /**
+   * El manual de su rol es el que más coincide con sus permisos (el supervisor también vende, pero lo suyo es aprobar).
+   * Si empatan (un gerente lo tiene casi todo), gana el que cubre más permisos: el de supervisor, no el de vendedor.
+   */
+  protected readonly propios = computed(() => {
+    const tiene = (m: Manual) => m.permisos.filter((p) => this.sesion.tiene(p)).length;
+    const puntaje = (m: Manual) => tiene(m) / m.permisos.length;
+    const mejor = Math.max(0, ...MANUALES.map(puntaje));
+    if (mejor === 0) return new Set<string>();
+    const empatados = MANUALES.filter((m) => puntaje(m) === mejor);
+    const mas = Math.max(...empatados.map(tiene));
+    return new Set(empatados.filter((m) => tiene(m) === mas).map((m) => m.id));
+  });
   protected readonly ordenados = computed(() => [
     ...MANUALES.filter((m) => this.propios().has(m.id)),
     ...MANUALES.filter((m) => !this.propios().has(m.id)),

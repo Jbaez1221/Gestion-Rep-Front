@@ -174,14 +174,18 @@ const PENDIENTE: PedidoPendiente = {
   total: 33.2,
   lineas: [
     {
+      articuloId: 'a1',
       codigo: 'FIL-1',
       descripcion: 'Filtro',
       unidad: 'NIU',
       cantidad: 2,
       precioUnitario: 16.6,
       total: 33.2,
+      cantidadBase: 2,
+      seriesDisponibles: null,
     },
   ],
+  clienteAgenteRetencion: false,
 };
 
 function configurar(permisos = TODOS, abierta: SesionCaja | null = SESION) {
@@ -440,6 +444,7 @@ describe('CajaApi (contrato)', () => {
         pedidoId: 'p1',
         pagos: [],
         autorizarCredito: false,
+        series: {},
       }),
     ).toBe('k1');
     api.cuentas('se1', ' taller ').subscribe();
@@ -536,6 +541,7 @@ describe('Caja', () => {
       ],
       false,
       expect.any(String),
+      {},
     );
     expect(html.textContent).toContain('F001-00000001');
     expect(html.textContent).toContain('Vuelto: S/ 6.80');
@@ -746,6 +752,7 @@ describe('Caja', () => {
       [{ medio: 'CREDITO', monto: 33.2, referencia: null }],
       true,
       expect.any(String),
+      {},
     );
     expect(html.textContent).toContain('Al crédito: S/ 33.20');
   });
@@ -757,7 +764,16 @@ describe('Caja', () => {
     await estable();
     expect(boton('Cliente agente de retención')).toBeUndefined();
 
+    // Factura grande a un cliente que NO es agente: tampoco se ofrece retener.
     api.pendientes.mockReturnValue(of([{ ...PENDIENTE, total: 830 }]));
+    const noAgente = await crear(CajaOperar);
+    noAgente.boton('Cobrar')?.click();
+    await noAgente.estable();
+    expect(noAgente.boton('Cliente agente de retención')).toBeUndefined();
+
+    api.pendientes.mockReturnValue(
+      of([{ ...PENDIENTE, total: 830, clienteAgenteRetencion: true }]),
+    );
     const grande = await crear(CajaOperar);
     grande.boton('Cobrar')?.click();
     await grande.estable();
@@ -776,6 +792,54 @@ describe('Caja', () => {
       ],
       false,
       expect.any(String),
+      {},
+    );
+  });
+
+  it('pide elegir las series de los artículos controlados por serie y las envía', async () => {
+    const { api } = configurar();
+    api.pendientes.mockReturnValue(
+      of([
+        {
+          ...PENDIENTE,
+          lineas: [
+            {
+              ...PENDIENTE.lineas[0],
+              articuloId: 'bat',
+              codigo: 'ELE-000001',
+              cantidadBase: 2,
+              seriesDisponibles: ['SN1', 'SN2', 'SN3'],
+            },
+          ],
+        },
+      ]),
+    );
+    const { html, boton, estable } = await crear(CajaOperar);
+    boton('Cobrar')?.click();
+    await estable();
+    expect(html.textContent).toContain('Series de ELE-000001 (elija 2)');
+    boton('Cobrar y emitir')?.click();
+    await estable();
+    expect(api.cobrar).not.toHaveBeenCalled();
+    expect(html.textContent).toContain('Elija 2 número(s) de serie para ELE-000001');
+    for (const serie of ['SN1', 'SN3', 'SN2']) {
+      html.querySelector<HTMLInputElement>(`input[data-serie="${serie}"]`)?.click();
+      await estable();
+    }
+    // Con dos elegidas, la tercera queda deshabilitada: la línea pide dos.
+    expect(html.querySelector<HTMLInputElement>('input[data-serie="SN2"]')?.disabled).toBe(true);
+    expect(html.querySelector<HTMLInputElement>('input[data-serie="SN2"]')?.checked).toBe(false);
+    boton('Cobrar y emitir')?.click();
+    await estable();
+    expect(api.cobrar).toHaveBeenCalledWith(
+      'se1',
+      'p2',
+      expect.any(Array),
+      false,
+      expect.any(String),
+      {
+        bat: ['SN1', 'SN3'],
+      },
     );
   });
 

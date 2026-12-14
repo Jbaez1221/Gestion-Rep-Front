@@ -1,9 +1,12 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
-import { autenticadoGuard, invitadoGuard, permisoGuard } from './core/auth/guards';
+import {
+  autenticadoGuard,
+  invitadoGuard,
+  permisoGuard,
+  seccionCreditosGuard,
+} from './core/auth/guards';
 import { PERMISOS } from './core/auth/permisos';
-import { SesionService } from './core/auth/sesion.service';
 
 export const routes: Routes = [
   {
@@ -363,12 +366,7 @@ export const routes: Routes = [
         data: { permisos: [PERMISOS.creditosLeer, PERMISOS.creditosPagarLeer] },
         loadComponent: () => import('./features/creditos/creditos').then((m) => m.CreditosPagina),
         children: [
-          {
-            path: '',
-            pathMatch: 'full',
-            redirectTo: () =>
-              inject(SesionService).tiene(PERMISOS.creditosLeer) ? 'cobrar' : 'pagar',
-          },
+          { path: '', pathMatch: 'full', canActivate: [seccionCreditosGuard], children: [] },
           {
             path: 'cobrar',
             data: { permisos: [PERMISOS.creditosLeer] },

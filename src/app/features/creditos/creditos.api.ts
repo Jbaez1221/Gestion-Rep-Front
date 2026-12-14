@@ -17,6 +17,7 @@ import {
   Pagina,
   ResumenPagar,
   RetencionGuardar,
+  ResumenCobrar,
 } from '../../core/modelos/api.modelos';
 
 const BASE = `${API}/creditos`;
@@ -30,6 +31,7 @@ interface FiltroCobrar {
   clienteId?: string;
   estado?: EstadoCuenta | '';
   vencidas?: boolean;
+  sucursalId?: string;
   pagina?: number;
 }
 
@@ -39,6 +41,7 @@ interface FiltroPagar {
   vencidas?: boolean;
   venceHasta?: string;
   detraccionPendiente?: boolean;
+  sucursalId?: string;
   pagina?: number;
 }
 
@@ -48,6 +51,7 @@ function paramsCobrar(f: FiltroCobrar): HttpParams {
     clienteId: f.clienteId,
     estado: f.estado,
     vencidas: f.vencidas || undefined,
+    sucursalId: f.sucursalId || undefined,
     pagina: f.pagina,
   });
 }
@@ -59,6 +63,7 @@ function paramsPagar(f: FiltroPagar): HttpParams {
     vencidas: f.vencidas || undefined,
     venceHasta: f.venceHasta || undefined,
     detraccionPendiente: f.detraccionPendiente || undefined,
+    sucursalId: f.sucursalId || undefined,
     pagina: f.pagina,
   });
 }
@@ -102,6 +107,13 @@ export class CreditosApi {
   /** Las cuentas por pagar de la búsqueda en Excel. */
   cuentasPagarExcel(f: FiltroPagar): string {
     return conParametros(`${BASE}/pagar/cuentas/excel`, paramsPagar({ ...f, pagina: undefined }));
+  }
+
+  /** Cuentas por cobrar por antigüedad, las que vencen en 7 días y clientes con deuda vencida. */
+  resumenCobrar(sucursalId?: string): Observable<ResumenCobrar> {
+    return this.http.get<ResumenCobrar>(`${BASE}/resumen`, {
+      params: aParametros({ sucursalId: sucursalId || undefined }),
+    });
   }
 
   resumenPagar(): Observable<ResumenPagar> {

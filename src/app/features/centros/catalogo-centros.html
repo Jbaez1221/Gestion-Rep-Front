@@ -45,7 +45,9 @@
             @if (esCosto()) {
               <td>
                 {{
-                  n.centro.funcion ? n.centro.funcion + ' (' + n.centro.cuentaDestino + ')' : '—'
+                  n.centro.funcion
+                    ? nombreFuncion[n.centro.funcion] + ' (' + n.centro.cuentaDestino + ')'
+                    : '—'
                 }}
               </td>
               <td>

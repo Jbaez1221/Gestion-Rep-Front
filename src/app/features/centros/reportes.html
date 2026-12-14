@@ -17,7 +17,10 @@
 <app-error-api [problema]="error()" />
 
 <div class="tarjeta tabla-contenedor">
-  <h2 class="font-semibold">Gasto real contra presupuesto por centro de costo</h2>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold">Gasto real contra presupuesto por centro de costo</h2>
+    <a class="btn-enlace" [href]="excel('costos')" download>Exportar Excel</a>
+  </div>
   <table class="tabla mt-2">
     <thead>
       <tr>
@@ -53,7 +56,10 @@
 </div>
 
 <div class="tarjeta tabla-contenedor">
-  <h2 class="font-semibold">Resultado por centro de beneficio</h2>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold">Resultado por centro de beneficio</h2>
+    <a class="btn-enlace" [href]="excel('resultado')" download>Exportar Excel</a>
+  </div>
   <table class="tabla mt-2">
     <thead>
       <tr>
@@ -86,6 +92,7 @@
       Estado de resultados por función · enero a {{ meses[e.mesHasta - 1].toLowerCase() }}
       {{ e.anio }}
     </h2>
+    <a class="btn-enlace" [href]="excel('funcion')" download>Exportar Excel</a>
     <div class="tabla-contenedor">
       <table class="tabla mt-2">
         <tbody class="divide-y divide-borde">

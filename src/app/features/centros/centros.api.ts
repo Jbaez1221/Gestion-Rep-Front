@@ -103,6 +103,13 @@ export class CentrosApi {
     return this.http.get<FilaResultado[]>(`${API}/centros/reportes/resultado/${anio}/${mes}`);
   }
 
+  /** Los reportes en Excel, con el mismo período de la pantalla. */
+  urlExcelReporte(reporte: 'costos' | 'resultado' | 'funcion', anio: number, mes: number): string {
+    return reporte === 'funcion'
+      ? `${API}/centros/reportes/funcion/${anio}/excel?desde=1&hasta=${mes}`
+      : `${API}/centros/reportes/${reporte}/${anio}/${mes}/excel`;
+  }
+
   estadoPorFuncion(anio: number, desde: number, hasta: number): Observable<EstadoPorFuncion> {
     return this.http.get<EstadoPorFuncion>(`${API}/centros/reportes/funcion/${anio}`, {
       params: aParametros({ desde, hasta }),

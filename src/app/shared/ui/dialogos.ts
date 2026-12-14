@@ -11,6 +11,10 @@ interface DatosDialogo {
   readonly etiqueta?: string;
   readonly valor?: string;
   readonly maximo: number;
+  /** El texto puede quedar vacío (p. ej. un comentario opcional). */
+  readonly opcional?: boolean;
+  /** Mensaje cuando falta el texto (por defecto "Escriba el motivo."). */
+  readonly faltaMensaje?: string;
 }
 
 /**
@@ -42,7 +46,7 @@ interface DatosDialogo {
           cdkFocusInitial
         ></textarea>
         @if (falta()) {
-          <p class="error-campo">Escriba el motivo.</p>
+          <p class="error-campo">{{ datos.faltaMensaje ?? 'Escriba el motivo.' }}</p>
         }
       }
       <div class="mt-5 flex flex-wrap justify-end gap-2">
@@ -73,7 +77,7 @@ export class DialogoComponent {
       return;
     }
     const valor = this.texto().trim();
-    if (!valor) {
+    if (!valor && !this.datos.opcional) {
       this.falta.set(true);
       return;
     }
@@ -111,6 +115,8 @@ export class DialogosService {
     aceptar?: string;
     peligro?: boolean;
     maximo?: number;
+    opcional?: boolean;
+    faltaMensaje?: string;
   }): Promise<string | null> {
     const r = await this.abrir({
       titulo: opciones.titulo,
@@ -120,6 +126,8 @@ export class DialogosService {
       aceptar: opciones.aceptar ?? 'Aceptar',
       peligro: opciones.peligro ?? false,
       maximo: opciones.maximo ?? 250,
+      opcional: opciones.opcional,
+      faltaMensaje: opciones.faltaMensaje,
     });
     return typeof r === 'string' ? r : null;
   }

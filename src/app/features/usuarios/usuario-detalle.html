@@ -43,7 +43,8 @@
 
   @if (esUnoMismo()) {
     <p class="rounded-md bg-superficie-3 p-3 text-sm text-texto-2">
-      Este es su propio usuario: su rol, estado y sucursales los cambia otro administrador.
+      Este es su propio usuario: sus datos, rol, estado y sucursales los cambia otro administrador
+      (su contraseña, en «Mi cuenta»).
     </p>
   }
 
@@ -116,6 +117,13 @@
         <label class="flex items-center gap-2 text-sm"
           ><input type="checkbox" formControlName="bloqueado" /> Bloqueado</label
         >
+        @if (bloqueoTemporal()) {
+          <p class="text-sm text-aviso-texto">
+            Bloqueado por intentos fallidos hasta
+            {{ usuario()?.bloqueadoHasta | date: 'dd/MM HH:mm' }}.
+            <button type="button" class="btn-enlace" (click)="desbloquear()">Desbloquear</button>
+          </p>
+        }
       </fieldset>
     }
     <fieldset class="sm:col-span-2" [disabled]="formulario.disabled">
