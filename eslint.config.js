@@ -81,6 +81,20 @@ module.exports = defineConfig([
     rules: { 'no-script-url': 'off' },
   },
   {
+    // Recorridos de QA contra el entorno de demostración: evidencia, no código de la aplicación.
+    files: ['e2e/qa/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-empty-function': 'off',
+      '@typescript-eslint/no-invalid-void-type': 'off',
+      'no-console': 'off',
+      'no-restricted-globals': 'off',
+      'no-useless-assignment': 'off',
+      'preserve-caught-error': 'off',
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility, prettier],
     rules: {
