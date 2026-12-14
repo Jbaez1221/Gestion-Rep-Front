@@ -392,6 +392,13 @@ export const routes: Routes = [
           import('./features/facturacion/guia-detalle').then((m) => m.GuiaDetalle),
       },
       {
+        path: 'facturacion/retenciones',
+        title: 'Comprobantes de retención · Repuestos',
+        data: { permisos: [PERMISOS.facturacionLeer] },
+        loadComponent: () =>
+          import('./features/facturacion/retenciones').then((m) => m.Retenciones),
+      },
+      {
         path: 'facturacion/guias',
         title: 'Guías de remisión · Repuestos',
         data: { permisos: [PERMISOS.facturacionLeer] },

@@ -1341,9 +1341,27 @@ export interface CompraGuardar {
   motivoNota: string | null;
   glosa: string | null;
   detraccionCodigo: string | null;
+  percepcion: PercepcionGuardar | null;
   totalDocumento: number | null;
   lineas: LineaCompraGuardar[];
   recepcionIds: string[];
+}
+
+/** Percepción del IGV que cobró un proveedor agente de percepción (Ley 29173), en soles. */
+export interface PercepcionGuardar {
+  porcentaje: number;
+  /** Sin monto, el que resulta de la tasa; con monto, el del comprobante del proveedor. */
+  monto: number | null;
+  /** Serie y número del comprobante de percepción (P001-123); null si va en la misma factura. */
+  comprobante: string | null;
+  fecha: string | null;
+}
+
+export interface Percepcion {
+  readonly porcentaje: number;
+  readonly monto: number;
+  readonly comprobante: string | null;
+  readonly fecha: string;
 }
 
 export interface LineaCompra {
@@ -1415,6 +1433,7 @@ export interface Compra {
     readonly porcentaje: number;
     readonly monto: number;
   } | null;
+  readonly percepcion: Percepcion | null;
   readonly estado: EstadoCompra;
   readonly movimientoId: string | null;
   readonly ajusteMovimientoId: string | null;
@@ -1467,6 +1486,7 @@ export interface CatalogosCompras {
     readonly porcentaje: number;
     readonly umbral: number;
   }[];
+  readonly percepciones: { readonly porcentaje: number; readonly descripcion: string }[];
   readonly tasaIgv: number;
 }
 
@@ -1682,9 +1702,12 @@ export interface CotizacionGuardar extends PedidoGuardar {
 
 // --- Facturación ---
 
-/** Lo que emite facturación: boletas, facturas, notas de crédito (07) y guías de remisión (09). */
+/**
+ * Lo que emite facturación: boletas, facturas, notas de crédito (07) y débito (08), guías de
+ * remisión (09) y comprobantes de retención (20).
+ */
 export type TipoComprobanteEmitido =
-  TipoComprobanteVenta | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'GUIA_REMISION';
+  TipoComprobanteVenta | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'GUIA_REMISION' | 'RETENCION';
 
 /**
  * PENDIENTE_ENVIO: aún no lo recibe el facturador (se reintenta solo). ENVIADO: espera respuesta
@@ -2204,9 +2227,15 @@ export interface CuentaPagar {
   readonly detraccionConstancia: string | null;
   readonly detraccionFecha: string | null;
   readonly detraccionVence: string | null;
+  /** Percepción que cobra el proveedor: está incluida en el saldo. */
+  readonly percepcionSoles: number | null;
+  readonly percepcionMoneda: number | null;
+  /** La tienda es agente de retención y la cuenta está sujeta: de cada pago se retiene el 3 %. */
+  readonly retiene: boolean;
   readonly pagos: {
     readonly id: string;
     readonly fecha: string;
+    /** Lo que canceló de la deuda (con la retención). */
     readonly monto: number;
     readonly tipo: 'PAGO' | 'NOTA_CREDITO' | 'ANULACION_NOTA';
     readonly medio: MedioPagoProveedor | null;
@@ -2214,6 +2243,10 @@ export interface CuentaPagar {
     readonly banco: string | null;
     readonly usuario: string;
     readonly registrado: string;
+    readonly retencion: number | null;
+    readonly retencionSoles: number | null;
+    readonly retencionId: string | null;
+    readonly comprobanteRetencion: string | null;
   }[];
   readonly avisos: string[];
 }
@@ -2259,9 +2292,28 @@ export interface PagoProveedorCaja {
   readonly cuentaNumero: string;
   readonly comprobante: string;
   readonly proveedorNombre: string;
+  /** Lo que canceló de la deuda. */
   readonly monto: number;
+  /** Lo retenido (agente de retención); salió de caja monto − retención. */
+  readonly retencion: number;
+  readonly efectivo: number;
   readonly saldo: number;
   readonly fecha: string;
+}
+
+/** Comprobante de retención (tipo 20) que emite la tienda como agente de retención. */
+export interface RetencionListado {
+  readonly id: string;
+  readonly comprobante: string;
+  readonly fechaEmision: string;
+  readonly proveedorDocumento: string;
+  readonly proveedorNombre: string;
+  readonly documentoNumero: string;
+  readonly moneda: Moneda;
+  readonly importePagado: number;
+  readonly retenidoSoles: number;
+  readonly origenNumero: string;
+  readonly estado: EstadoComprobante;
 }
 
 // --- Reportes ---
