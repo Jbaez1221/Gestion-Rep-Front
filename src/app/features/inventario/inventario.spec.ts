@@ -471,7 +471,7 @@ async function crear<T>(componente: Type<T>, entradas: Record<string, unknown> =
     campo.dispatchEvent(new Event('input'));
     await new Promise((r) => setTimeout(r, 320));
     await estable();
-    html.querySelector<HTMLButtonElement>('app-buscador-articulo li button')?.click();
+    html.querySelector<HTMLElement>('app-buscador-articulo [role=option]')?.click();
     await estable();
   };
   return { fixture, html, estable, escribir, boton, elegirArticulo };

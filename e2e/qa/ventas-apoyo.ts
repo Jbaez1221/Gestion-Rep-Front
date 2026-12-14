@@ -194,10 +194,10 @@ export async function elegirCliente(
   texto: string,
   etiqueta = 'Cliente',
 ): Promise<void> {
-  const campo = page.getByRole('searchbox', { name: etiqueta }).first();
+  const campo = page.getByRole('combobox', { name: etiqueta }).first();
   await campo.fill(texto);
-  const lista = page.getByRole('list', { name: 'Clientes encontrados' });
-  await lista.getByRole('button').first().click();
+  const lista = page.getByRole('listbox', { name: 'Clientes encontrados' });
+  await lista.getByRole('option').first().click();
 }
 
 /** Busca en el mostrador y agrega la primera unidad indicada. */

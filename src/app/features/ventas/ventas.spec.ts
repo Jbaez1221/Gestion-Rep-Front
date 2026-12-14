@@ -763,3 +763,79 @@ describe('Ventas · listas de precios', () => {
     expect(boton('Guardar lista')).toBeUndefined();
   });
 });
+
+describe('BuscadorCliente', () => {
+  const socio = (id: string, documento: string, nombre: string, bloqueado = false) => ({
+    id,
+    tipoDocumento: documento.length === 11 ? 'RUC' : 'DNI',
+    numeroDocumento: documento,
+    nombre,
+    bloqueado,
+  });
+
+  async function montar() {
+    configurar();
+    const socios = TestBed.inject(SociosApi) as unknown as { listar: ReturnType<typeof vi.fn> };
+    const r = await crear(BuscadorCliente);
+    const elegidos: string[] = [];
+    r.fixture.componentInstance.elegido.subscribe((s) => elegidos.push(s.id));
+    const campo = r.html.querySelector('input');
+    if (!campo) throw new Error('campo');
+    const tecla = async (key: string) => {
+      campo.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+      await r.estable();
+    };
+    const buscar = async (texto: string) => {
+      r.escribir('input', texto);
+      await new Promise((fin) => setTimeout(fin, 300));
+      await r.estable();
+    };
+    const opciones = () => [...r.html.querySelectorAll<HTMLElement>('[role=option]')];
+    return { ...r, socios, elegidos, campo, tecla, buscar, opciones };
+  }
+
+  it('busca clientes por documento sin los bloqueados, recorre con flechas y elige con Enter', async () => {
+    const { socios, elegidos, campo, tecla, buscar, opciones } = await montar();
+    socios.listar.mockReturnValue(
+      of(
+        pagina([
+          socio('c1', '20208196724', 'TALLER EL ROSARIO'),
+          socio('c2', '20208000001', 'DEUDOR SAC', true),
+          socio('c3', '20208196700', 'OTRO TALLER'),
+        ]),
+      ),
+    );
+    await buscar('202081');
+    expect(socios.listar).toHaveBeenCalledTimes(1);
+    expect(socios.listar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ texto: '202081', rol: 'CLIENTE', activo: true }),
+    );
+    expect(campo.getAttribute('role')).toBe('combobox');
+    expect(opciones().map((o) => o.textContent)).toEqual([
+      expect.stringContaining('TALLER EL ROSARIO'),
+      expect.stringContaining('OTRO TALLER'),
+    ]);
+    await tecla('ArrowDown');
+    await tecla('ArrowDown');
+    expect(campo.getAttribute('aria-activedescendant')).toBe(opciones()[1].id);
+    expect(opciones()[1].getAttribute('aria-selected')).toBe('true');
+    await tecla('Enter');
+    expect(elegidos).toEqual(['c3']);
+    expect(opciones()).toHaveLength(0);
+  });
+
+  it('avisa si no hay clientes y Escape cierra la lista', async () => {
+    const { socios, html, elegidos, tecla, buscar, opciones } = await montar();
+    socios.listar.mockReturnValue(of(pagina([])));
+    await buscar('nadie');
+    expect(html.textContent).toContain('No hay clientes con ese nombre o documento.');
+    await tecla('Enter');
+    expect(elegidos).toEqual([]);
+    socios.listar.mockReturnValue(of(pagina([socio('c1', '45574435', 'QUISPE MAMANI, JUAN')])));
+    await buscar('quispe');
+    expect(opciones()).toHaveLength(1);
+    await tecla('Escape');
+    expect(opciones()).toHaveLength(0);
+    expect(elegidos).toEqual([]);
+  });
+});
