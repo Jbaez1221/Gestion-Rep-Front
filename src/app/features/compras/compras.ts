@@ -36,5 +36,6 @@ export class Compras {
     { ruta: 'sugerencia', texto: 'Sugerencia de compra' },
     { ruta: 'recepciones', texto: 'Recepciones con guía' },
     { ruta: 'tipo-cambio', texto: 'Tipo de cambio' },
+    { ruta: 'sire', texto: 'SIRE' },
   ];
 }

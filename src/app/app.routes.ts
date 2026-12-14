@@ -254,6 +254,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/compras/tipos-cambio').then((m) => m.TiposCambio),
           },
+          {
+            path: 'sire',
+            loadComponent: () =>
+              import('./features/compras/sire-compras').then((m) => m.SireCompras),
+          },
         ],
       },
       {
@@ -390,6 +395,11 @@ export const routes: Routes = [
         data: { permisos: [PERMISOS.facturacionLeer] },
         loadComponent: () =>
           import('./features/facturacion/guia-detalle').then((m) => m.GuiaDetalle),
+      },
+      {
+        path: 'ayuda',
+        title: 'Ayuda · Repuestos',
+        loadComponent: () => import('./features/ayuda/ayuda').then((m) => m.Ayuda),
       },
       {
         path: 'aprobaciones',

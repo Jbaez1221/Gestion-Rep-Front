@@ -650,6 +650,7 @@ describe('Compras · listas', () => {
       'Sugerencia de compra',
       'Recepciones con guía',
       'Tipo de cambio',
+      'SIRE',
     ]);
   });
 
