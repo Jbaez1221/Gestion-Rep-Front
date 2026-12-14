@@ -1895,7 +1895,7 @@ export type MedioPago =
 /** Catálogo 09: 01 anulación de la operación, 06 devolución total, 07 devolución por ítem. */
 export type MotivoNotaCredito = '01' | '06' | '07';
 
-/** Catálogo 10: intereses por mora, aumento en el valor, penalidades u otros conceptos. */
+/** Catálogo 10: intereses por mora, aumento en el valor u otros conceptos. */
 export type MotivoNotaDebito = '01' | '02' | '03';
 
 export interface CargoNotaDebito {
