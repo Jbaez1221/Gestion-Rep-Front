@@ -67,14 +67,21 @@ function buscador(page: Page, etiqueta: string, lista: string) {
       await opciones.first().waitFor({ timeout: 10_000 });
       return (await opciones.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
     },
-    /** Id de la opción resaltada (aria-activedescendant) y su texto. */
-    async resaltada(): Promise<string> {
-      const id = await campo.getAttribute('aria-activedescendant');
-      expect(id, 'sin aria-activedescendant').toBeTruthy();
-      const op = page.locator(`[id="${id}"]`);
-      await expect(op).toHaveAttribute('role', 'option');
-      await expect(op).toHaveAttribute('aria-selected', 'true');
-      return (await op.innerText()).replace(/\s+/g, ' ').trim();
+    /**
+     * Espera a que la opción resaltada (aria-activedescendant → role=option con aria-selected) sea
+     * la esperada: Angular repinta después de la tecla, así que se sondea en vez de leer una vez.
+     */
+    async resaltada(esperada: string | undefined): Promise<void> {
+      await expect
+        .poll(async () => {
+          const id = await campo.getAttribute('aria-activedescendant');
+          if (!id) return 'sin aria-activedescendant';
+          const op = page.locator(`[id="${id}"]`);
+          if ((await op.getAttribute('role')) !== 'option') return `${id} no es role=option`;
+          if ((await op.getAttribute('aria-selected')) !== 'true') return `${id} sin aria-selected`;
+          return (await op.innerText()).replace(/\s+/g, ' ').trim();
+        })
+        .toBe(esperada);
     },
   };
 }
@@ -119,13 +126,13 @@ async function casosArticulo(
     const textos = await b.textos();
     expect(textos.length).toBeGreaterThan(2);
     await b.campo.press('ArrowDown');
-    expect(await b.resaltada()).toBe(textos[0]);
+    await b.resaltada(textos[0]);
     await b.campo.press('ArrowDown');
-    expect(await b.resaltada()).toBe(textos[1]);
+    await b.resaltada(textos[1]);
     await b.campo.press('ArrowUp');
-    expect(await b.resaltada()).toBe(textos[0]);
+    await b.resaltada(textos[0]);
     await b.campo.press('ArrowUp');
-    expect(await b.resaltada()).toBe(textos[textos.length - 1]);
+    await b.resaltada(textos[textos.length - 1]);
     return `1.ª → 2.ª → 1.ª → última (vuelta): «${textos[textos.length - 1].slice(0, 40)}»`;
   });
 
@@ -279,8 +286,7 @@ async function casosSocio(
     expect(textos.length).toBeGreaterThan(1);
     await b.campo.press('ArrowDown');
     await b.campo.press('ArrowDown');
-    const resaltada = await b.resaltada();
-    expect(resaltada).toBe(textos[1]);
+    await b.resaltada(textos[1]);
     await b.campo.press('Enter');
     const nombre = textos[1].replace(/^\S+ · /, '').replace(/ (NO HABIDO|NO HALLADO)$/, '');
     await expect(elegido(nombre)).toBeVisible();
@@ -333,7 +339,7 @@ test.describe('QA buscadores', () => {
         await b.escribir('bateria');
         const textos = await b.textos();
         await b.campo.press('ArrowDown');
-        expect(await b.resaltada()).toBe(textos[0]);
+        await b.resaltada(textos[0]);
         await b.campo.press('Enter');
         await expect(s.page.getByText(textos[0].split(' ')[0]).first()).toBeVisible();
         return `agregó ${textos[0].split(' ')[0]}`;
@@ -437,7 +443,7 @@ test.describe('QA buscadores', () => {
       await b.escribir('BATERIA');
       const textos = await b.textos();
       await b.campo.press('ArrowUp');
-      expect(await b.resaltada()).toBe(textos.at(-1));
+      await b.resaltada(textos.at(-1));
       await b.campo.press('Enter');
       const codigo = textos.at(-1)?.split(' ')[0] ?? '';
       await expect(page.getByText(codigo).first()).toBeVisible();
