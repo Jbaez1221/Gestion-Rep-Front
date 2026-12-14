@@ -162,8 +162,8 @@ async function registrarCompra(page: Page, c: CompraQa): Promise<string | null> 
   await page.goto('/compras/registrar');
   await page.getByLabel('Proveedor').fill(c.proveedor);
   await page
-    .getByRole('list', { name: 'Proveedores encontrados' })
-    .getByRole('button')
+    .getByRole('listbox', { name: 'Proveedores encontrados' })
+    .getByRole('option')
     .first()
     .click({ timeout: 15_000 });
   await page.locator('#co-tipo').selectOption('FACTURA');
@@ -180,8 +180,8 @@ async function registrarCompra(page: Page, c: CompraQa): Promise<string | null> 
   if (c.articulo) {
     await page.getByLabel('Agregar artículo').fill(c.articulo);
     await page
-      .getByRole('list', { name: 'Resultados de Agregar artículo' })
-      .getByRole('button')
+      .getByRole('listbox', { name: 'Resultados de Agregar artículo' })
+      .getByRole('option')
       .first()
       .click({ timeout: 15_000 });
     await page.locator('#co-cant-0').fill('100');

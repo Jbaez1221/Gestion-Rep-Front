@@ -730,10 +730,14 @@ describe('BuscadorProveedor', () => {
     escribir('input', 'repuestos');
     await new Promise((r) => setTimeout(r, 300));
     await estable();
-    const opciones = html.querySelectorAll('li button');
+    const opciones = html.querySelectorAll('[role=option]');
     expect(opciones).toHaveLength(1);
     expect(html.textContent).toContain('NO HABIDO');
-    html.querySelector('input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const campo = html.querySelector('input');
+    campo?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    await estable();
+    expect(campo?.getAttribute('aria-activedescendant')).toBe(opciones[0].id);
+    campo?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await estable();
     expect(elegidos).toEqual(['p1']);
     fixture.destroy();

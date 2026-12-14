@@ -84,7 +84,7 @@ test('01 listas de precios', async ({ browser }) => {
     });
     await paso(page, P, 'Precio fijo FRE-000001 en la lista nueva (S/ 199.90)', async () => {
       await page.getByRole('button', { name: new RegExp(`Flotas corporativas ${codigo}`) }).click();
-      const b = page.getByRole('searchbox', { name: 'Artículo con precio fijo' });
+      const b = page.getByRole('combobox', { name: 'Artículo con precio fijo' });
       await b.fill('FRE-000001');
       await page
         .getByRole('button', { name: /FRE-000001/ })
@@ -96,7 +96,7 @@ test('01 listas de precios', async ({ browser }) => {
       await expect(page.getByRole('cell', { name: '199.90' })).toBeVisible();
     });
     await paso(page, P, 'Precio fijo con monto 0 (validación)', async () => {
-      const b = page.getByRole('searchbox', { name: 'Artículo con precio fijo' });
+      const b = page.getByRole('combobox', { name: 'Artículo con precio fijo' });
       await b.fill('FRE-000002');
       await page
         .getByRole('button', { name: /FRE-000002/ })

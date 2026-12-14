@@ -141,8 +141,8 @@ async function buscarArticulo(page: Page, etiqueta: string, codigo: string): Pro
   const campo = page.getByLabel(etiqueta, { exact: true });
   await campo.fill(codigo);
   const opcion = page
-    .getByRole('list', { name: `Resultados de ${etiqueta}` })
-    .getByRole('button')
+    .getByRole('listbox', { name: `Resultados de ${etiqueta}` })
+    .getByRole('option')
     .filter({ hasText: codigo })
     .first();
   await opcion.click({ timeout: 15_000 });
@@ -1455,8 +1455,8 @@ test('07 movimientos: almacenero (pide aprobación) y validaciones', async ({ pa
     await page.getByLabel('Agregar artículo', { exact: true }).fill('SER-000001');
     await page.waitForTimeout(1500);
     const n = await page
-      .getByRole('list', { name: 'Resultados de Agregar artículo' })
-      .getByRole('button')
+      .getByRole('listbox', { name: 'Resultados de Agregar artículo' })
+      .getByRole('option')
       .count();
     if (n > 0) throw new Error('Ofrece el servicio SER-000001');
   });

@@ -142,9 +142,9 @@ async function buscar(page: Page, ruta: RegExp, boton = 'Buscar') {
 async function elegirProveedor(page: Page, texto: string, etiqueta = 'Proveedor') {
   const campo = page.getByLabel(etiqueta, { exact: true });
   await campo.fill(texto);
-  const lista = page.getByRole('list', { name: 'Proveedores encontrados' });
+  const lista = page.getByRole('listbox', { name: 'Proveedores encontrados' });
   await expect(lista).toBeVisible({ timeout: 10_000 });
-  await lista.getByRole('button').first().click();
+  await lista.getByRole('option').first().click();
 }
 
 async function agregarArticulo(page: Page, texto: string) {
@@ -3481,12 +3481,12 @@ test('14 socios: proveedor bloqueado no se usa en documentos nuevos; desbloquear
   await p.goto('/compras/orden/nueva');
   await p.getByLabel('Proveedor', { exact: true }).fill(b.ruc);
   await p.waitForTimeout(1500);
-  const sale = await p.getByRole('list', { name: 'Proveedores encontrados' }).count();
+  const sale = await p.getByRole('listbox', { name: 'Proveedores encontrados' }).count();
   let det = sale ? 'aparece en el buscador' : 'no aparece en el buscador';
   if (sale) {
     await p
-      .getByRole('list', { name: 'Proveedores encontrados' })
-      .getByRole('button')
+      .getByRole('listbox', { name: 'Proveedores encontrados' })
+      .getByRole('option')
       .first()
       .click();
     await agregarArticulo(p, 'ACC-000005');
