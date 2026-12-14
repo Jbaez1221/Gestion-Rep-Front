@@ -63,6 +63,16 @@ export function urlExcel(
   return `${BASE}/${recurso}/excel${params ? '?' + params : ''}`;
 }
 
+/** Documentos internos impresos (PDF con firmas): vale del movimiento, acta del conteo, guía interna del traslado. */
+export function urlImpreso(tipo: 'vale' | 'acta' | 'guia', id: string): string {
+  const ruta = {
+    vale: `movimientos/${id}/vale`,
+    acta: `conteos/${id}/acta`,
+    guia: `traslados/${id}/guia-interna`,
+  };
+  return `${BASE}/${ruta[tipo]}`;
+}
+
 export const URL_PLANTILLA_SALDOS = `${API}/inventario/saldos-iniciales/plantilla`;
 
 @Injectable({ providedIn: 'root' })

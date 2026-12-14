@@ -132,6 +132,11 @@ export class FacturacionApi {
     return this.http.post<GuiaRemision>(`${BASE}/guias/${id}/enviar`, {});
   }
 
+  /** Registra la baja hecha en SUNAT Operaciones en Línea. */
+  bajaGuia(id: string, motivo: string): Observable<GuiaRemision> {
+    return this.http.post<GuiaRemision>(`${BASE}/guias/${id}/baja`, { motivo });
+  }
+
   urlArchivoGuia(id: string, tipo: ArchivoComprobante): string {
     return `${BASE}/guias/${id}/archivos/${tipo}`;
   }

@@ -7,6 +7,7 @@ import { of, throwError } from 'rxjs';
 
 import { ComprobanteVenta, GuiaRemision } from '../../core/modelos/api.modelos';
 import { pagina } from '../../testing/datos';
+import { DialogosService } from '../../shared/ui/dialogos';
 import { sesionFalsa } from '../../testing/sesion-falsa';
 import { ComprobanteDetalle } from './comprobante-detalle';
 import { Comprobantes } from './comprobantes';
@@ -104,6 +105,9 @@ const GUIA: GuiaRemision = {
   ultimoError: null,
   fechaEnvio: null,
   creadoPor: 'ana',
+  bajaMotivo: null,
+  bajaFecha: null,
+  bajaUsuario: null,
 };
 
 const ACEPTADA: ComprobanteVenta = {
@@ -143,6 +147,8 @@ const DEBITO: ComprobanteVenta = {
   motivoNota: '01',
   descripcionMotivo: 'Intereses por 15 días',
 };
+
+const dialogos = { pedirTexto: vi.fn(() => Promise.resolve('Recogió en tienda')) };
 
 function configurar(permisos = ['facturacion:read']) {
   const api = {
@@ -241,6 +247,15 @@ function configurar(permisos = ['facturacion:read']) {
     ),
     guia: vi.fn(() => of(GUIA)),
     enviarGuia: vi.fn(() => of({ ...GUIA, estado: 'ACEPTADO' as const })),
+    bajaGuia: vi.fn(() =>
+      of({
+        ...GUIA,
+        estado: 'ANULADO' as const,
+        bajaMotivo: 'Recogió en tienda',
+        bajaFecha: '2026-11-17',
+        bajaUsuario: 'ana',
+      }),
+    ),
     urlArchivoGuia: vi.fn(
       (id: string, tipo: string) => `/api/v1/facturacion/guias/${id}/archivos/${tipo}`,
     ),
@@ -255,6 +270,7 @@ function configurar(permisos = ['facturacion:read']) {
       provideRouter([]),
       sesionFalsa(permisos).proveedor,
       { provide: FacturacionApi, useValue: api },
+      { provide: DialogosService, useValue: dialogos },
     ],
   });
   return api;
@@ -325,6 +341,8 @@ describe('FacturacionApi (contrato)', () => {
     api.enviarGuia('g1').subscribe();
     espera('POST', '/api/v1/facturacion/guias/g1/enviar');
     expect(api.urlArchivoGuia('g1', 'PDF')).toBe('/api/v1/facturacion/guias/g1/archivos/PDF');
+    api.bajaGuia('g1', 'x').subscribe();
+    espera('POST', '/api/v1/facturacion/guias/g1/baja', { motivo: 'x' });
     api.retenciones({ texto: ' R001 ', estado: 'ERROR', pagina: 2 }).subscribe();
     espera('GET', '/api/v1/facturacion/retenciones?texto=R001&estado=ERROR&pagina=2');
     api.enviarRetencion('r1').subscribe();
@@ -818,5 +836,44 @@ describe('Comprobantes de retención', () => {
     ).toBe(false);
     api.retenciones.mockReturnValue(throwError(() => new Error('x')));
     expect((await crear(Retenciones)).html.querySelector('[role=alert]')).not.toBeNull();
+  });
+});
+
+describe('Baja de guía', () => {
+  it('registra la baja hecha en SUNAT de una guía aceptada', async () => {
+    const api = configurar(['facturacion:read', 'facturacion.guia:create']);
+    api.guia.mockReturnValue(of({ ...GUIA, estado: 'ACEPTADO' as const }));
+    const { html, estable } = await crear(GuiaDetalle, { id: 'g1' });
+    [...html.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Registrar baja'))
+      ?.click();
+    await estable();
+    expect(api.bajaGuia).toHaveBeenCalledWith('g1', 'Recogió en tienda');
+    expect(html.textContent).toContain('Dada de baja en SUNAT');
+    expect(html.textContent).toContain('Recogió en tienda');
+    expect(
+      [...html.querySelectorAll('button')].some((b) => b.textContent?.includes('Registrar baja')),
+    ).toBe(false);
+  });
+
+  it('sin permiso no la ofrece; el error se muestra', async () => {
+    const api = configurar();
+    api.guia.mockReturnValue(of({ ...GUIA, estado: 'ACEPTADO' as const }));
+    const sin = await crear(GuiaDetalle, { id: 'g1' });
+    expect(
+      [...sin.html.querySelectorAll('button')].some((b) =>
+        b.textContent?.includes('Registrar baja'),
+      ),
+    ).toBe(false);
+    TestBed.resetTestingModule();
+    const otra = configurar(['facturacion:read', 'facturacion.guia:create']);
+    otra.guia.mockReturnValue(of({ ...GUIA, estado: 'ACEPTADO' as const }));
+    otra.bajaGuia.mockReturnValue(throwError(() => new Error('x')));
+    const con = await crear(GuiaDetalle, { id: 'g1' });
+    [...con.html.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Registrar baja'))
+      ?.click();
+    await con.estable();
+    expect(con.html.querySelector('[role=alert]')).not.toBeNull();
   });
 });

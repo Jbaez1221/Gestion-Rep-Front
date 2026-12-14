@@ -1907,6 +1907,10 @@ export interface GuiaRemision {
   readonly ultimoError: string | null;
   readonly fechaEnvio: string | null;
   readonly creadoPor: string | null;
+  /** Baja registrada después de hacerla en SUNAT Operaciones en Línea. */
+  readonly bajaMotivo: string | null;
+  readonly bajaFecha: string | null;
+  readonly bajaUsuario: string | null;
 }
 
 // --- Caja ---

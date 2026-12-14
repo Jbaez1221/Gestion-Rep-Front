@@ -20,7 +20,7 @@ import { ErrorApi } from '../../shared/ui/error-api';
 import { Paginador } from '../../shared/ui/paginador';
 import { BuscadorArticulo } from '../articulos/buscador-articulo';
 import { ESTADOS_CONTEO } from './etiquetas';
-import { InventarioApi } from './inventario.api';
+import { InventarioApi, urlImpreso } from './inventario.api';
 
 @Component({
   selector: 'app-conteos',
@@ -35,6 +35,7 @@ export class Conteos implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly sesion = inject(SesionService);
   protected readonly permisos = PERMISOS;
+  protected readonly urlImpreso = urlImpreso;
   protected readonly estados = ESTADOS_CONTEO;
 
   protected readonly almacenes = signal<AlmacenOpcion[]>([]);
