@@ -19,6 +19,7 @@ import {
   PedidoListado,
   PedidoVenta,
   PrecioFijo,
+  PreciosArticulo,
 } from '../../core/modelos/api.modelos';
 
 export interface FiltroPedidos {
@@ -184,6 +185,13 @@ export class VentasApi {
 
   quitarPrecio(listaId: string, precioId: string): Observable<unknown> {
     return this.http.delete<unknown>(`${BASE}/listas/${listaId}/precios/${precioId}`);
+  }
+
+  /** Precio del artículo en cada lista activa y presentación; el costo sale del almacén dado (o uno propio). */
+  preciosDeArticulo(articuloId: string, almacenId?: string | null): Observable<PreciosArticulo> {
+    return this.http.get<PreciosArticulo>(`${BASE}/articulos/${articuloId}/precios`, {
+      params: aParametros({ almacenId }),
+    });
   }
 
   listaDeCliente(socioId: string): Observable<ClienteLista> {

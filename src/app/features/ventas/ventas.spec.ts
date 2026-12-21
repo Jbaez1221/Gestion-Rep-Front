@@ -445,6 +445,10 @@ describe('VentasApi (contrato)', () => {
     });
     api.quitarPrecio('l1', 'pr1').subscribe();
     espera('DELETE', '/api/v1/ventas/listas/l1/precios/pr1');
+    api.preciosDeArticulo('a1').subscribe();
+    espera('GET', '/api/v1/ventas/articulos/a1/precios');
+    api.preciosDeArticulo('a1', 'al1').subscribe();
+    espera('GET', '/api/v1/ventas/articulos/a1/precios?almacenId=al1');
     api.listaDeCliente('c1').subscribe();
     espera('GET', '/api/v1/ventas/clientes/c1/lista');
     api.asignarLista('c1', null).subscribe();

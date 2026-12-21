@@ -599,6 +599,45 @@ describe('ArticuloDetalle', () => {
   });
 });
 
+describe('ArticuloDetalle · precio al público', () => {
+  it('al crear envía el precio al público solo si tiene permiso de precios', async () => {
+    const api = configurar([...TODOS, 'ventas.precios:update']);
+    const { html, escribir, boton, estable } = await crear(ArticuloDetalle);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(html.textContent).toContain('lista de precios por defecto');
+    escribir('#ar-categoria', 'aire');
+    await estable();
+    escribir('#ar-prop-viscosidad', '10W40');
+    escribir('#ar-descripcion', 'Filtro de aire');
+    escribir('#ar-precio-publico', '0');
+    await estable();
+    boton('Crear artículo')?.click();
+    await estable();
+    expect(api.crear).not.toHaveBeenCalled();
+    expect(html.textContent).toContain('Debe ser mayor que cero');
+    escribir('#ar-precio-publico', '45.9');
+    await estable();
+    boton('Crear artículo')?.click();
+    await estable();
+    expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ precioPublico: 45.9 }));
+  });
+
+  it('sin precio o sin permiso no lo envía', async () => {
+    const api = configurar();
+    const { html, escribir, boton, estable } = await crear(ArticuloDetalle);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(html.querySelector('#ar-precio-publico')).toBeNull();
+    escribir('#ar-categoria', 'aire');
+    await estable();
+    escribir('#ar-prop-viscosidad', '10W40');
+    escribir('#ar-descripcion', 'Filtro de aire');
+    await estable();
+    boton('Crear artículo')?.click();
+    await estable();
+    expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ precioPublico: null }));
+  });
+});
+
 describe('BuscadorArticulo', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
