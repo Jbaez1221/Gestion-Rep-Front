@@ -8,7 +8,6 @@ export const SUCURSAL: Sucursal = {
   id: 's-1',
   codigo: 'CUS01',
   nombre: 'Cusco Centro',
-  tipo: 'TIENDA',
   direccion: null,
   ubigeo: '080101',
   telefono: null,

@@ -86,13 +86,32 @@ export interface Permiso {
   readonly seguridad: boolean;
 }
 
-export type TipoSucursal = 'TIENDA' | 'ALMACEN' | 'OFICINA';
+/** Lo que es una sede según lo que contiene (cajas o series, almacenes, áreas). */
+export type FuncionSede = 'PUNTO_VENTA' | 'ALMACEN' | 'OFICINAS';
+
+export interface ElementoSede {
+  readonly clase: 'ALMACEN' | 'CAJA' | 'SERIE' | 'AREA' | 'USUARIO';
+  readonly id: string | null;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly detalle: string | null;
+  readonly activo: boolean;
+}
+
+export interface ContenidoSede {
+  readonly sucursalId: string;
+  readonly funciones: FuncionSede[];
+  readonly almacenes: ElementoSede[];
+  readonly cajas: ElementoSede[];
+  readonly series: ElementoSede[];
+  readonly areas: ElementoSede[];
+  readonly usuarios: ElementoSede[];
+}
 
 export interface Sucursal {
   readonly id: string;
   readonly codigo: string;
   readonly nombre: string;
-  readonly tipo: TipoSucursal;
   readonly direccion: string | null;
   readonly ubigeo: string | null;
   readonly telefono: string | null;
@@ -103,7 +122,6 @@ export interface Sucursal {
 export interface SucursalGuardar {
   codigo?: string;
   nombre: string;
-  tipo: TipoSucursal;
   direccion: string | null;
   ubigeo: string | null;
   telefono: string | null;
@@ -197,6 +215,15 @@ export interface Centro {
   readonly funcion: FuncionCosto | null;
   readonly cuentaDestino: string | null;
   readonly centroBeneficioId: string | null;
+  /** Sede asignada al área (null: la hereda de su agrupador o es corporativa). */
+  readonly sucursalId?: string | null;
+  /** Sede efectiva; null: corporativa (sirve a todas las sedes). */
+  readonly sede?: {
+    readonly id: string;
+    readonly codigo: string | null;
+    readonly nombre: string | null;
+    readonly heredada: boolean;
+  } | null;
 }
 
 export interface CentroGuardar {
@@ -211,6 +238,7 @@ export interface CentroGuardar {
   funcion?: FuncionCosto | null;
   cuentaDestino?: string | null;
   centroBeneficioId?: string | null;
+  sucursalId?: string | null;
 }
 
 export interface Periodo {
@@ -266,6 +294,8 @@ export interface FilaCostos {
   readonly nivel: number;
   readonly imputable: boolean;
   readonly funcion: FuncionCosto | null;
+  /** Código de la sede efectiva del área; null si es corporativa. */
+  readonly sede: string | null;
   readonly presupuesto: number;
   readonly real: number;
   readonly diferencia: number;

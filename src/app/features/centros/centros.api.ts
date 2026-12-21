@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API } from '../../core/http/api';
-import { aParametros } from '../../core/http/parametros';
+import { aParametros, conParametros } from '../../core/http/parametros';
 import {
   Centro,
   CentroGuardar,
@@ -28,6 +28,11 @@ export interface FiltroImputaciones {
 }
 
 const RUTA: Record<TipoCentro, string> = { COSTO: 'costo', BENEFICIO: 'beneficio' };
+
+/** Filtro de sede del reporte de costos: todas, solo corporativas o una sede. */
+function parametrosSede(sede: string) {
+  return aParametros(sede === 'CORPORATIVO' ? { corporativo: true } : { sucursalId: sede || null });
+}
 
 @Injectable({ providedIn: 'root' })
 export class CentrosApi {
@@ -95,8 +100,11 @@ export class CentrosApi {
     });
   }
 
-  reporteCostos(anio: number, mes: number): Observable<FilaCostos[]> {
-    return this.http.get<FilaCostos[]>(`${API}/centros/reportes/costos/${anio}/${mes}`);
+  /** @param sede '' todas, 'CORPORATIVO' solo las áreas sin sede, o el id de una sede */
+  reporteCostos(anio: number, mes: number, sede = ''): Observable<FilaCostos[]> {
+    return this.http.get<FilaCostos[]>(`${API}/centros/reportes/costos/${anio}/${mes}`, {
+      params: parametrosSede(sede),
+    });
   }
 
   reporteResultado(anio: number, mes: number): Observable<FilaResultado[]> {
@@ -104,10 +112,17 @@ export class CentrosApi {
   }
 
   /** Los reportes en Excel, con el mismo período de la pantalla. */
-  urlExcelReporte(reporte: 'costos' | 'resultado' | 'funcion', anio: number, mes: number): string {
-    return reporte === 'funcion'
-      ? `${API}/centros/reportes/funcion/${anio}/excel?desde=1&hasta=${mes}`
-      : `${API}/centros/reportes/${reporte}/${anio}/${mes}/excel`;
+  urlExcelReporte(
+    reporte: 'costos' | 'resultado' | 'funcion',
+    anio: number,
+    mes: number,
+    sede = '',
+  ): string {
+    if (reporte === 'funcion') {
+      return `${API}/centros/reportes/funcion/${anio}/excel?desde=1&hasta=${mes}`;
+    }
+    const url = `${API}/centros/reportes/${reporte}/${anio}/${mes}/excel`;
+    return reporte === 'costos' ? conParametros(url, parametrosSede(sede)) : url;
   }
 
   estadoPorFuncion(anio: number, desde: number, hasta: number): Observable<EstadoPorFuncion> {

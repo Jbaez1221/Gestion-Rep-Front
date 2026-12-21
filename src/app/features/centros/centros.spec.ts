@@ -8,6 +8,7 @@ import { of, throwError } from 'rxjs';
 import { Centro, Imputacion as ImputacionModelo } from '../../core/modelos/api.modelos';
 import { pagina } from '../../testing/datos';
 import { sesionFalsa } from '../../testing/sesion-falsa';
+import { SucursalesApi } from '../sucursales/sucursales.api';
 import { UsuariosApi } from '../usuarios/usuarios.api';
 import { conDescendientes, hoyEnLima, indentar, ordenarComoArbol } from './arbol';
 import { CatalogoCentros } from './catalogo-centros';
@@ -134,6 +135,16 @@ describe('CentrosApi (contrato)', () => {
     espera('POST', '/api/v1/centros/imputaciones/g1/extorno', { glosa: 'error' });
     api.reporteCostos(2026, 3).subscribe();
     espera('GET', '/api/v1/centros/reportes/costos/2026/3');
+    api.reporteCostos(2026, 3, 's-1').subscribe();
+    espera('GET', '/api/v1/centros/reportes/costos/2026/3?sucursalId=s-1');
+    api.reporteCostos(2026, 3, 'CORPORATIVO').subscribe();
+    espera('GET', '/api/v1/centros/reportes/costos/2026/3?corporativo=true');
+    expect(api.urlExcelReporte('costos', 2026, 3, 's-1')).toBe(
+      '/api/v1/centros/reportes/costos/2026/3/excel?sucursalId=s-1',
+    );
+    expect(api.urlExcelReporte('resultado', 2026, 3, 's-1')).toBe(
+      '/api/v1/centros/reportes/resultado/2026/3/excel',
+    );
     api.reporteResultado(2026, 3).subscribe();
     espera('GET', '/api/v1/centros/reportes/resultado/2026/3');
     api.estadoPorFuncion(2026, 1, 3).subscribe();
@@ -182,6 +193,7 @@ function apiFalsa() {
           nivel: 0,
           imputable: false,
           funcion: null,
+          sede: null,
           presupuesto: 1500,
           real: 1800,
           diferencia: -300,
@@ -194,6 +206,7 @@ function apiFalsa() {
           nivel: 1,
           imputable: true,
           funcion: 'ADMINISTRACION',
+          sede: null,
           presupuesto: 0,
           real: 0,
           diferencia: 0,
@@ -241,6 +254,12 @@ function apiFalsa() {
   };
 }
 
+const SUCURSALES = {
+  listar: vi.fn(() =>
+    of(pagina([{ id: 's-2', codigo: 'JUL01', nombre: 'Juliaca', activa: true }])),
+  ),
+};
+
 function configurar(permisos = TODOS) {
   const api = apiFalsa();
   TestBed.configureTestingModule({
@@ -248,6 +267,7 @@ function configurar(permisos = TODOS) {
       provideRouter([]),
       sesionFalsa(permisos).proveedor,
       { provide: CentrosApi, useValue: api },
+      { provide: SucursalesApi, useValue: SUCURSALES },
       {
         provide: UsuariosApi,
         useValue: {
@@ -314,6 +334,12 @@ describe('CatalogoCentros', () => {
     expect(html.querySelector<HTMLInputElement>('#c-cuenta')?.value).toBe('95');
     escribir('#c-beneficio', 'cor');
     escribir('#c-responsable', 'u1');
+    // Sin permiso de sucursales ofrece las sedes del usuario
+    expect([...html.querySelectorAll('#c-sede option')].map((o) => o.textContent?.trim())).toEqual([
+      'Sin sede: la de su agrupador o corporativa',
+      'CUS01 · Cusco Centro',
+    ]);
+    escribir('#c-sede', 's-1');
     boton('Crear')?.click();
     await estable();
     expect(api.crear).toHaveBeenCalledWith(
@@ -326,7 +352,58 @@ describe('CatalogoCentros', () => {
         cuentaDestino: '95',
         centroBeneficioId: 'cor',
         responsableId: 'u1',
+        sucursalId: 's-1',
       }),
+    );
+  });
+
+  it('muestra la sede de cada área y conserva una sede que no está en la lista', async () => {
+    const api = configurar([...TODOS, 'sucursales:read']);
+    api.listar.mockImplementation((tipo: string) =>
+      of(
+        tipo === 'BENEFICIO'
+          ? [COR]
+          : [
+              ADM,
+              centro({
+                id: 'tal',
+                codigo: 'CC-TAL',
+                nombre: 'Taller',
+                padreId: 'adm',
+                sucursalId: 's-9',
+                sede: { id: 's-9', codigo: 'ARE01', nombre: 'Arequipa', heredada: false },
+              }),
+              centro({
+                id: 'mec',
+                codigo: 'CC-MEC',
+                nombre: 'Mecánica',
+                padreId: 'adm',
+                sede: { id: 's-2', codigo: 'JUL01', nombre: 'Juliaca', heredada: true },
+              }),
+            ],
+      ),
+    );
+    const { html, estable, boton } = await crear(CatalogoCentros, 'COSTO');
+    expect(SUCURSALES.listar).toHaveBeenCalledWith({ activa: true, tamanio: 100 });
+    expect(html.textContent).toContain('ARE01');
+    expect(html.textContent).toContain('heredada del agrupador');
+    expect(html.textContent).toContain('Corporativa');
+    [...html.querySelectorAll('tr')]
+      .find((tr) => tr.textContent?.includes('CC-TAL'))
+      ?.querySelector('button')
+      ?.click();
+    await estable();
+    const sede = html.querySelector<HTMLSelectElement>('#c-sede');
+    expect(sede?.value).toBe('s-9');
+    expect([...(sede?.options ?? [])].map((o) => o.textContent?.trim())).toContain(
+      'ARE01 · Arequipa',
+    );
+    boton('Guardar')?.click();
+    await estable();
+    expect(api.actualizar).toHaveBeenCalledWith(
+      'COSTO',
+      'tal',
+      expect.objectContaining({ sucursalId: 's-9' }),
     );
   });
 
@@ -621,5 +698,33 @@ describe('ReportesCentros', () => {
     html.querySelector('form')?.dispatchEvent(new Event('submit'));
     await estable();
     expect(html.textContent).toContain('Sin conexión');
+  });
+
+  it('filtra los costos por sede o corporativas, también en el Excel', async () => {
+    const api = configurar();
+    const { html, estable, escribir } = await crear(ReportesCentros);
+    expect(html.textContent).toContain('Corporativa');
+    escribir('#r-sede', 'CORPORATIVO');
+    html.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await estable();
+    expect(api.reporteCostos).toHaveBeenLastCalledWith(
+      expect.any(Number),
+      expect.any(Number),
+      'CORPORATIVO',
+    );
+    escribir('#r-sede', 's-1');
+    html.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await estable();
+    expect(api.reporteCostos).toHaveBeenLastCalledWith(
+      expect.any(Number),
+      expect.any(Number),
+      's-1',
+    );
+    expect(api.urlExcelReporte).toHaveBeenCalledWith(
+      'costos',
+      expect.any(Number),
+      expect.any(Number),
+      's-1',
+    );
   });
 });

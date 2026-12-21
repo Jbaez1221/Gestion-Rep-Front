@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { PERMISOS } from '../../core/auth/permisos';
 import { SesionService } from '../../core/auth/sesion.service';
 import { Problema, aProblema } from '../../core/http/problema';
-import { Pagina, Sucursal, TipoSucursal } from '../../core/modelos/api.modelos';
+import { Pagina, Sucursal } from '../../core/modelos/api.modelos';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { Paginador } from '../../shared/ui/paginador';
 import { SucursalesApi } from './sucursales.api';
@@ -26,7 +26,6 @@ export class SucursalesLista {
   protected readonly error = signal<Problema | null>(null);
   protected readonly filtros = inject(NonNullableFormBuilder).group({
     texto: [''],
-    tipo: ['' as TipoSucursal | ''],
     activa: [''],
   });
 
@@ -42,7 +41,6 @@ export class SucursalesLista {
         await firstValueFrom(
           this.api.listar({
             texto: f.texto,
-            tipo: f.tipo,
             activa: f.activa === '' ? null : f.activa === 'true',
             pagina: numero,
           }),

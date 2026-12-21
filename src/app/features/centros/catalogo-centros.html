@@ -24,6 +24,7 @@
           @if (esCosto()) {
             <th scope="col">Función (cuenta)</th>
             <th scope="col">Centro de beneficio</th>
+            <th scope="col">Sede</th>
           }
           <th scope="col">Responsable</th>
           <th scope="col">Estado</th>
@@ -57,6 +58,16 @@
                     : '—'
                 }}
               </td>
+              <td>
+                @if (n.centro.sede; as s) {
+                  <span [class.text-texto-suave]="s.heredada">{{ s.codigo }}</span>
+                  @if (s.heredada) {
+                    <span class="sr-only">(heredada del agrupador)</span>
+                  }
+                } @else {
+                  <span class="text-texto-suave">Corporativa</span>
+                }
+              </td>
             }
             <td>{{ n.centro.responsable?.nombre ?? '—' }}</td>
             <td>
@@ -70,7 +81,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="7" class="py-6 text-center text-texto-suave">Aún no hay centros.</td>
+            <td colspan="8" class="py-6 text-center text-texto-suave">Aún no hay centros.</td>
           </tr>
         }
       </tbody>
@@ -114,6 +125,21 @@
           }
         </select>
       </div>
+      @if (esCosto()) {
+        <div>
+          <label for="c-sede" class="etiqueta">Sede</label>
+          <select id="c-sede" class="campo" formControlName="sucursalId">
+            <option value="">Sin sede: la de su agrupador o corporativa</option>
+            @for (s of opcionesSede(); track s.id) {
+              <option [value]="s.id">{{ s.codigo }} · {{ s.nombre }}</option>
+            }
+          </select>
+          <p class="mt-1 text-xs text-texto-suave">
+            Corporativa: sirve a todas las sedes (p. ej. Contabilidad). Un taller o un mostrador va
+            con su sede.
+          </p>
+        </div>
+      }
       @if (esCosto() && formulario.controls.imputable.value) {
         <div class="grid gap-3 sm:grid-cols-2">
           <div>
