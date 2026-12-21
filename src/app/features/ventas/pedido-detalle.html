@@ -189,7 +189,7 @@
                   <input
                     [id]="'pv-cant-' + i"
                     type="number"
-                    min="0.0001"
+                    min="0"
                     step="1"
                     class="campo w-24 text-right"
                     formControlName="cantidad"
@@ -251,9 +251,16 @@
                     />
                     <button type="submit" class="btn-secundario">Buscar</button>
                   </form>
-                  <p class="mt-1 text-xs text-texto-suave">
-                    Enter busca · ↑ ↓ elige · Enter agrega · Esc cierra
-                  </p>
+                  @if (sinAlmacen()) {
+                    <p class="mt-1 text-sm text-aviso-texto" role="status">
+                      Elija primero el <label for="pv-almacen" class="underline">almacén</label>
+                      (arriba): de él salen el precio y el stock que se buscan.
+                    </p>
+                  } @else {
+                    <p class="mt-1 text-xs text-texto-suave">
+                      Enter busca · ↑ ↓ elige · Enter agrega · Esc cierra
+                    </p>
+                  }
                 </td>
               </tr>
               @if (abierto()) {

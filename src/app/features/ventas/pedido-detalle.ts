@@ -139,6 +139,8 @@ export class PedidoDetalle implements OnInit, OnDestroy {
   protected readonly sugerencias = computed(() =>
     this.abierto() ? (this.resultado()?.articulos ?? []) : [],
   );
+  /** Sin almacén no hay precios ni stock que buscar: la fila de búsqueda lo avisa. */
+  protected readonly sinAlmacen = computed(() => !this.valoresCabecera().almacenId);
   private readonly campoBusqueda = viewChild<ElementRef<HTMLInputElement>>('campoBusqueda');
   /** Texto de la última búsqueda: si no cambió, Enter agrega en vez de volver a buscar. */
   private ultimaBusqueda: string | null = null;

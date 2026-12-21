@@ -548,6 +548,24 @@ describe('Ventas · pedidos', () => {
     expect(navegar).toHaveBeenCalledWith(['/ventas/pedido', 'p1']);
   });
 
+  it('sin almacén elegido, la fila de búsqueda pide elegirlo y no busca', async () => {
+    const api = configurar();
+    const { html, escribir, estable } = await crear(PedidoDetalle);
+    escribir('#pv-almacen', '');
+    await estable();
+    expect(html.textContent).toContain('Elija primero el almacén');
+    api.mostrador.mockClear();
+    escribir('#pv-buscar', 'filtro');
+    html.querySelector('#pv-buscar')?.closest('form')?.dispatchEvent(new Event('submit'));
+    await estable();
+    expect(api.mostrador).not.toHaveBeenCalled();
+    escribir('#pv-almacen', 'al1');
+    await estable();
+    expect(html.textContent).not.toContain('Elija primero el almacén');
+    expect(api.mostrador).toHaveBeenCalledWith('al1', null, 'filtro');
+    expect(html.querySelector('#pv-sugerencias')).not.toBeNull();
+  });
+
   it('elige un cliente con RUC y propone factura', async () => {
     const api = configurar();
     const { html, estable, instancia, boton } = await crear(PedidoDetalle);
