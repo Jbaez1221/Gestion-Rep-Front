@@ -494,9 +494,33 @@ describe('Ventas · pedidos', () => {
     expect(html.textContent).toContain('Equivalentes disponibles');
     expect(html.textContent).toContain('servicio');
     boton('+ NIU · S/ 16.60')?.click();
-    boton('+ NIU · S/ 16.60')?.click();
+    await estable();
+    // Agregado: la fila de búsqueda queda vacía, con el foco y debajo de la nueva línea.
+    const campo = html.querySelector('#pv-buscar') as HTMLInputElement;
+    expect(campo.value).toBe('');
+    expect(document.activeElement).toBe(campo);
+    expect(html.querySelector('#pv-sugerencias')).toBeNull();
+    const filas = [...html.querySelectorAll('tbody tr')];
+    expect(filas.indexOf(campo.closest('tr') as HTMLTableRowElement)).toBe(1);
+    // Con el teclado: Enter busca, Enter de nuevo agrega el resaltado (suma a la misma línea).
+    escribir('#pv-buscar', 'filtro');
+    const form = campo.closest('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    await estable();
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    form.dispatchEvent(new Event('submit'));
     await estable();
     expect(html.querySelector<HTMLInputElement>('#pv-cant-0')?.value).toBe('2');
+    expect(html.querySelector('#pv-cant-1')).toBeNull();
+    api.mostrador.mockReturnValueOnce(of({ ...MOSTRADOR, articulos: [] }));
+    escribir('#pv-buscar', 'nada');
+    form.dispatchEvent(new Event('submit'));
+    await estable();
+    expect(html.textContent).toContain('Sin resultados para «nada»');
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await estable();
+    expect(html.querySelector('#pv-sugerencias')).toBeNull();
     expect(html.textContent).toContain('Sin stock suficiente');
     expect(html.textContent).toContain('33.20');
     escribir('#pv-desc-0', '10');
@@ -640,7 +664,8 @@ describe('Ventas · cotizaciones', () => {
     primera.html.querySelector('#pv-buscar')?.closest('form')?.dispatchEvent(new Event('submit'));
     await primera.estable();
     primera.boton('+ NIU · S/ 16.60')?.click();
-    primera.boton('+ NIU · S/ 16.60')?.click();
+    await primera.estable();
+    primera.escribir('#pv-cant-0', '2');
     primera.escribir('#pv-condiciones', 'Contado');
     await primera.estable();
     // Se va a Artículos a consultar algo: la pantalla se destruye.

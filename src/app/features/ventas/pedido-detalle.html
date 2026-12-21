@@ -73,7 +73,7 @@
     </ul>
   }
 
-  <div class="grid gap-4 lg:grid-cols-[1fr_20rem] xl:grid-cols-[1fr_26rem]">
+  <div>
     <section class="tarjeta space-y-4">
       <form [formGroup]="cabecera" class="grid gap-3 sm:grid-cols-3" novalidate>
         <div class="sm:col-span-2">
@@ -221,11 +221,116 @@
                 </td>
               </tr>
             } @empty {
+              @if (!editable()) {
+                <tr>
+                  <td colspan="7" class="py-6 text-center text-texto-suave">Sin artículos.</td>
+                </tr>
+              }
+            }
+            @if (editable()) {
+              <!-- La fila para agregar: siempre la última; al agregar, la línea queda arriba. -->
               <tr>
-                <td colspan="7" class="py-6 text-center text-texto-suave">
-                  Busque y agregue artículos.
+                <td colspan="7">
+                  <form (submit)="alBuscar($event)" class="flex max-w-2xl items-center gap-2">
+                    <label for="pv-buscar" class="sr-only">Agregar artículo</label>
+                    <input
+                      #campoBusqueda
+                      id="pv-buscar"
+                      type="search"
+                      class="campo"
+                      autocomplete="off"
+                      role="combobox"
+                      aria-controls="pv-sugerencias"
+                      [attr.aria-expanded]="abierto()"
+                      [attr.aria-activedescendant]="
+                        abierto() && sugerencias().length ? 'pv-sug-' + activo() : null
+                      "
+                      [formControl]="busqueda"
+                      (keydown)="teclas($event)"
+                      placeholder="+ Agregar: código, barras, N.° de parte o descripción"
+                    />
+                    <button type="submit" class="btn-secundario">Buscar</button>
+                  </form>
+                  <p class="mt-1 text-xs text-texto-suave">
+                    Enter busca · ↑ ↓ elige · Enter agrega · Esc cierra
+                  </p>
                 </td>
               </tr>
+              @if (abierto()) {
+                <tr>
+                  <td colspan="7" class="bg-superficie-2">
+                    <ul id="pv-sugerencias" role="listbox" class="space-y-2">
+                      @for (a of sugerencias(); track a.articuloId; let k = $index) {
+                        <li
+                          [id]="'pv-sug-' + k"
+                          role="option"
+                          [attr.aria-selected]="k === activo()"
+                          class="rounded-md border p-2 text-sm"
+                          [class.border-acento]="k === activo()"
+                          [class.border-borde]="k !== activo()"
+                          (mouseenter)="activo.set(k)"
+                        >
+                          <p>
+                            <span class="font-mono">{{ a.codigo }}</span> · {{ a.descripcion }}
+                            <span class="block text-xs text-texto-suave">
+                              {{ a.numeroParte ?? 'sin N.° de parte' }} ·
+                              {{ a.marca ?? 'sin marca' }} ·
+                              @if (a.disponible !== null) {
+                                disponible {{ a.disponible | number: '1.0-2' }} {{ a.unidadBase }}
+                              } @else {
+                                servicio
+                              }
+                            </span>
+                          </p>
+                          <div class="mt-1 flex flex-wrap gap-1">
+                            @for (u of a.unidades; track u.unidad) {
+                              @if (u.precio !== null) {
+                                <button
+                                  type="button"
+                                  class="btn-secundario px-2 py-1 text-xs"
+                                  (click)="agregar(a, u)"
+                                >
+                                  + {{ u.unidad }} · S/ {{ u.precio | number: '1.2-2' }}
+                                </button>
+                              } @else {
+                                <span class="text-xs text-texto-suave"
+                                  >{{ u.unidad }}: sin precio</span
+                                >
+                              }
+                            }
+                          </div>
+                          @if (a.alternativas.length > 0) {
+                            <p class="mt-2 text-xs font-semibold text-aviso-texto">
+                              Sin stock. Equivalentes disponibles:
+                            </p>
+                            @for (e of a.alternativas; track e.articuloId) {
+                              <div class="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                                <span class="font-mono">{{ e.codigo }}</span> ·
+                                {{ e.descripcion }} ({{ e.disponible | number: '1.0-2' }})
+                                @for (u of e.unidades; track u.unidad) {
+                                  @if (u.precio !== null) {
+                                    <button
+                                      type="button"
+                                      class="btn-secundario px-2 py-1 text-xs"
+                                      (click)="agregar(e, u)"
+                                    >
+                                      + {{ u.unidad }} · S/ {{ u.precio | number: '1.2-2' }}
+                                    </button>
+                                  }
+                                }
+                              </div>
+                            }
+                          }
+                        </li>
+                      } @empty {
+                        <li class="text-sm text-texto-suave">
+                          Sin resultados para «{{ busqueda.value }}».
+                        </li>
+                      }
+                    </ul>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -296,80 +401,5 @@
         }
       </div>
     </section>
-
-    @if (editable()) {
-      <section class="tarjeta space-y-3 self-start lg:sticky lg:top-20">
-        <form (submit)="alBuscar($event)" class="flex gap-2">
-          <label for="pv-buscar" class="sr-only">Buscar artículo</label>
-          <input
-            id="pv-buscar"
-            type="search"
-            class="campo"
-            [formControl]="busqueda"
-            placeholder="Código, barras, N.° de parte o descripción"
-          />
-          <button type="submit" class="btn-secundario">Buscar</button>
-        </form>
-        <ul class="space-y-2">
-          @for (a of resultado()?.articulos ?? []; track a.articuloId) {
-            <li class="rounded-md border border-borde p-2 text-sm">
-              <p>
-                <span class="font-mono">{{ a.codigo }}</span> · {{ a.descripcion }}
-                <span class="block text-xs text-texto-suave">
-                  {{ a.numeroParte ?? 'sin N.° de parte' }} · {{ a.marca ?? 'sin marca' }} ·
-                  @if (a.disponible !== null) {
-                    disponible {{ a.disponible | number: '1.0-2' }} {{ a.unidadBase }}
-                  } @else {
-                    servicio
-                  }
-                </span>
-              </p>
-              <div class="mt-1 flex flex-wrap gap-1">
-                @for (u of a.unidades; track u.unidad) {
-                  @if (u.precio !== null) {
-                    <button
-                      type="button"
-                      class="btn-secundario px-2 py-1 text-xs"
-                      (click)="agregar(a, u)"
-                    >
-                      + {{ u.unidad }} · S/ {{ u.precio | number: '1.2-2' }}
-                    </button>
-                  } @else {
-                    <span class="text-xs text-texto-suave">{{ u.unidad }}: sin precio</span>
-                  }
-                }
-              </div>
-              @if (a.alternativas.length > 0) {
-                <p class="mt-2 text-xs font-semibold text-aviso-texto">
-                  Sin stock. Equivalentes disponibles:
-                </p>
-                @for (e of a.alternativas; track e.articuloId) {
-                  <div class="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                    <span class="font-mono">{{ e.codigo }}</span> · {{ e.descripcion }} ({{
-                      e.disponible | number: '1.0-2'
-                    }})
-                    @for (u of e.unidades; track u.unidad) {
-                      @if (u.precio !== null) {
-                        <button
-                          type="button"
-                          class="btn-secundario px-2 py-1 text-xs"
-                          (click)="agregar(e, u)"
-                        >
-                          + {{ u.unidad }} · S/ {{ u.precio | number: '1.2-2' }}
-                        </button>
-                      }
-                    }
-                  </div>
-                }
-              }
-            </li>
-          } @empty {
-            @if (resultado()) {
-              <li class="text-sm text-texto-suave">Sin resultados.</li>
-            }
-          }
-        </ul>
-      </section>
-    }
   </div>
 </div>

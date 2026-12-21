@@ -2,14 +2,16 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
   computed,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   NonNullableFormBuilder,
@@ -17,7 +19,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, firstValueFrom } from 'rxjs';
 
 import { PERMISOS } from '../../core/auth/permisos';
 import { SesionService } from '../../core/auth/sesion.service';
@@ -130,6 +132,16 @@ export class PedidoDetalle implements OnInit, OnDestroy {
   );
 
   protected readonly busqueda = this.fb.control('');
+  /** Resultados desplegados bajo la fila de búsqueda de la tabla. */
+  protected readonly abierto = signal(false);
+  /** El resultado resaltado (flechas): Enter lo agrega. */
+  protected readonly activo = signal(0);
+  protected readonly sugerencias = computed(() =>
+    this.abierto() ? (this.resultado()?.articulos ?? []) : [],
+  );
+  private readonly campoBusqueda = viewChild<ElementRef<HTMLInputElement>>('campoBusqueda');
+  /** Texto de la última búsqueda: si no cambió, Enter agrega en vez de volver a buscar. */
+  private ultimaBusqueda: string | null = null;
   protected readonly cabecera = this.fb.group({
     almacenId: ['', Validators.required],
     tipoComprobante: ['BOLETA' as TipoComprobanteVenta],
@@ -174,6 +186,14 @@ export class PedidoDetalle implements OnInit, OnDestroy {
     }
     return null;
   });
+
+  constructor() {
+    // Busca mientras escribe (con una pausa), sin tener que pulsar Enter.
+    this.busqueda.valueChanges.pipe(debounceTime(350), takeUntilDestroyed()).subscribe((texto) => {
+      if (texto.trim().length >= 2 && texto !== this.ultimaBusqueda) void this.buscar();
+      if (!texto.trim()) this.abierto.set(false);
+    });
+  }
 
   ngOnInit(): void {
     void this.cargarAlmacenes();
@@ -381,21 +401,65 @@ export class PedidoDetalle implements OnInit, OnDestroy {
     void this.buscar();
   }
 
+  /** Enter: busca, o si ya se ven los resultados de este texto, agrega el resaltado. */
   protected alBuscar(evento: Event): void {
     evento.preventDefault();
+    if (
+      this.abierto() &&
+      this.busqueda.value === this.ultimaBusqueda &&
+      this.sugerencias().length > 0
+    ) {
+      this.agregarResaltado();
+      return;
+    }
     void this.buscar();
+  }
+
+  protected teclas(evento: KeyboardEvent): void {
+    const total = this.sugerencias().length;
+    if (evento.key === 'ArrowDown' && total) {
+      evento.preventDefault();
+      this.activo.update((k) => Math.min(total - 1, k + 1));
+    } else if (evento.key === 'ArrowUp' && total) {
+      evento.preventDefault();
+      this.activo.update((k) => Math.max(0, k - 1));
+    } else if (evento.key === 'Escape' && this.abierto()) {
+      evento.preventDefault();
+      this.abierto.set(false);
+    }
+  }
+
+  /** La primera unidad con precio del resultado resaltado (o de su primer equivalente). */
+  private agregarResaltado(): void {
+    const a = this.sugerencias()[this.activo()];
+    if (!a) return;
+    const conPrecio = (x: ArticuloVenta) => x.unidades.find((u) => u.precio !== null);
+    const u = conPrecio(a);
+    if (u) {
+      this.agregar(a, u);
+      return;
+    }
+    for (const e of a.alternativas) {
+      const ue = conPrecio(e);
+      if (ue) {
+        this.agregar(e, ue);
+        return;
+      }
+    }
   }
 
   protected async buscar(): Promise<void> {
     const almacen = this.cabecera.controls.almacenId.value;
     if (!almacen) return;
+    const texto = this.busqueda.value;
     try {
       this.error.set(null);
       this.resultado.set(
-        await firstValueFrom(
-          this.api.mostrador(almacen, this.cliente()?.id ?? null, this.busqueda.value),
-        ),
+        await firstValueFrom(this.api.mostrador(almacen, this.cliente()?.id ?? null, texto)),
       );
+      this.ultimaBusqueda = texto;
+      this.activo.set(0);
+      this.abierto.set(texto.trim().length > 0);
     } catch (e) {
       this.error.set(aProblema(e));
     }
@@ -407,6 +471,7 @@ export class PedidoDetalle implements OnInit, OnDestroy {
         l.controls.articuloId.value === a.articuloId && l.controls.unidad.value === unidad.unidad,
     );
     this.cambios = true;
+    this.listoParaOtro();
     if (existente) {
       existente.controls.cantidad.setValue(Number(existente.controls.cantidad.value ?? 0) + 1);
       return;
@@ -422,6 +487,14 @@ export class PedidoDetalle implements OnInit, OnDestroy {
         disponible: a.disponible,
       }),
     );
+  }
+
+  /** Tras agregar: la fila de búsqueda queda vacía y con el foco, debajo de la nueva línea. */
+  private listoParaOtro(): void {
+    this.busqueda.setValue('', { emitEvent: false });
+    this.ultimaBusqueda = null;
+    this.abierto.set(false);
+    this.campoBusqueda()?.nativeElement.focus();
   }
 
   /** Unidades base que pide la línea frente a lo disponible (para avisar antes de enviar). */
