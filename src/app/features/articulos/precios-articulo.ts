@@ -34,6 +34,11 @@ export function sinIgv(precio: number, afectacion: AfectacionIgv): number {
   return afectacion === 'GRAVADO' ? precio / (1 + TASA_IGV) : precio;
 }
 
+/** Precio con IGV de un valor sin IGV (para mostrar la compra como en la factura). */
+export function conIgv(valor: number, afectacion: AfectacionIgv): number {
+  return afectacion === 'GRAVADO' ? valor * (1 + TASA_IGV) : valor;
+}
+
 /** % sobre el costo de un precio con IGV; null sin costo. */
 export function margenSobreCosto(
   precio: number,
@@ -44,8 +49,9 @@ export function margenSobreCosto(
 }
 
 /**
- * Precios de venta del artículo en cada lista y presentación, con su costo y margen. Quien
- * configura precios fija uno a mano (manda sobre el margen) o lo devuelve al margen.
+ * Precios de venta del artículo como en SAP: se elige la lista y se ve, por unidad, a cuánto se
+ * compra y a cuánto se vende. Quien configura precios fija uno a mano (manda sobre el margen) o
+ * lo devuelve al margen.
  */
 @Component({
   selector: 'app-precios-articulo',
@@ -69,6 +75,19 @@ export class PreciosArticulo {
   protected readonly editando = signal<string | null>(null);
   protected readonly puedeEditar = computed(() => this.sesion.tiene(PERMISOS.ventasPrecios));
   protected readonly almacen = new FormControl('', { nonNullable: true });
+  /** Lista elegida en el desplegable; por defecto la del público. */
+  protected readonly listaId = signal<string | null>(null);
+  protected readonly lista = computed(() => {
+    const listas = this.datos()?.listas ?? [];
+    return (
+      listas.find((l) => l.listaId === this.listaId()) ??
+      listas.find((l) => l.porDefecto) ??
+      listas[0] ??
+      null
+    );
+  });
+  protected readonly conIgv = conIgv;
+  protected readonly sinIgv = sinIgv;
   protected readonly nuevoPrecio = new FormControl<number | null>(null, [
     Validators.required,
     Validators.min(0.01),
@@ -131,6 +150,11 @@ export class PreciosArticulo {
     } catch (e) {
       this.error.set(aProblema(e));
     }
+  }
+
+  protected elegirLista(evento: Event): void {
+    this.listaId.set((evento.target as HTMLSelectElement).value);
+    this.editando.set(null);
   }
 
   protected editar(l: PreciosEnLista, u: PrecioArticulo): void {

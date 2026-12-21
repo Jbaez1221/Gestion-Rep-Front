@@ -3,8 +3,8 @@
     <div>
       <h3 id="titulo-precios" class="font-semibold">Precios de venta</h3>
       <p class="text-xs text-texto-suave">
-        Precios con IGV. Un precio fijo manda sobre el margen; sin él se calcula con el costo
-        promedio y el margen de la categoría (o el de la lista).
+        Compra y venta con IGV, como en la factura y la boleta. Un precio fijo manda sobre el
+        margen; sin él se calcula con el costo promedio y el margen de la categoría o de la lista.
       </p>
     </div>
     @if (almacenes().length > 1) {
@@ -22,55 +22,57 @@
   <app-error-api [problema]="error()" />
 
   @if (datos(); as d) {
-    <p class="text-sm">
-      Costo promedio
-      @if (d.almacen) {
-        en <span class="font-mono">{{ d.almacen.codigo }}</span>
-      }
-      : <strong>S/ {{ d.costoPromedio | number: '1.2-4' }}</strong> sin IGV
-      @if (d.costoPromedio <= 0) {
-        <span class="insignia-alerta ml-1">Sin costo: solo hay precio si es fijo</span>
-      }
-    </p>
-    <div class="tabla-contenedor">
-      <table class="tabla">
-        <thead>
-          <tr>
-            <th scope="col">Lista</th>
-            <th scope="col">Unidad</th>
-            <th scope="col" class="text-right">Costo</th>
-            <th scope="col" class="text-right">Precio con IGV</th>
-            <th scope="col">Origen</th>
-            <th scope="col" class="text-right">Margen</th>
-            @if (puedeEditar()) {
-              <th scope="col"><span class="sr-only">Acciones</span></th>
-            }
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-borde">
+    <div class="flex flex-wrap items-end gap-3">
+      <div>
+        <label for="pr-lista" class="etiqueta">Lista de precios</label>
+        <select id="pr-lista" class="campo w-64" (change)="elegirLista($event)">
           @for (l of d.listas; track l.listaId) {
-            @for (u of l.unidades; track u.unidad; let primera = $first) {
+            <option [value]="l.listaId" [selected]="l.listaId === lista()?.listaId">
+              {{ l.nombre }}{{ l.porDefecto ? ' (público)' : '' }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (d.costoPromedio <= 0) {
+        <span class="insignia-alerta mb-2">Sin costo: solo hay precio si es fijo</span>
+      }
+    </div>
+    @if (lista(); as l) {
+      <div class="tabla-contenedor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Unidad</th>
+              <th scope="col" class="text-right">Compra</th>
+              <th scope="col" class="text-right">Precio de venta</th>
+              <th scope="col">Cómo se calcula</th>
+              <th scope="col" class="text-right">Ganancia</th>
+              @if (puedeEditar()) {
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-borde">
+            @for (u of l.unidades; track u.unidad) {
               <tr>
-                <td>
-                  @if (primera) {
-                    {{ l.nombre }}
-                    @if (l.porDefecto) {
-                      <span class="insignia-info ml-1">Público</span>
-                    }
-                  }
-                </td>
                 <td class="font-mono">
                   {{ u.unidad }}
                   @if (u.factor !== 1) {
                     <span class="text-xs text-texto-suave">×{{ u.factor | number: '1.0-4' }}</span>
                   }
                 </td>
-                <td class="text-right">{{ u.costoUnidad | number: '1.2-2' }}</td>
+                <td class="text-right">
+                  @if (u.costoUnidad > 0) {
+                    {{ conIgv(u.costoUnidad, d.afectacionIgv) | number: '1.2-2' }}
+                  } @else {
+                    <span class="text-texto-suave">—</span>
+                  }
+                </td>
                 @if (editando() === clave(l, u)) {
                   <td class="text-right" colspan="3">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                       <label [for]="'pr-nuevo-' + clave(l, u)" class="sr-only"
-                        >Precio con IGV para {{ l.nombre }} {{ u.unidad }}</label
+                        >Precio de venta para {{ l.nombre }} {{ u.unidad }}</label
                       >
                       <input
                         [id]="'pr-nuevo-' + clave(l, u)"
@@ -107,9 +109,14 @@
                     </button>
                   </td>
                 } @else {
-                  <td class="text-right font-semibold">
+                  <td class="text-right">
                     @if (u.precio !== null) {
-                      {{ u.precio | number: '1.2-2' }}
+                      <span class="font-semibold">{{ u.precio | number: '1.2-2' }}</span>
+                      @if (d.afectacionIgv === 'GRAVADO') {
+                        <span class="block text-xs text-texto-suave"
+                          >sin IGV {{ sinIgv(u.precio, d.afectacionIgv) | number: '1.2-2' }}</span
+                        >
+                      }
                     } @else {
                       <span class="text-texto-suave">Sin precio</span>
                     }
@@ -119,7 +126,7 @@
                       <span class="insignia-neutra">Fijo</span>
                     } @else if (u.origen === 'MARGEN') {
                       <span class="text-xs text-texto-suave"
-                        >Margen {{ l.margen | number: '1.0-2' }} %</span
+                        >Costo + {{ l.margen | number: '1.0-2' }} %</span
                       >
                     }
                   </td>
@@ -150,13 +157,11 @@
                 }
               </tr>
             }
-          } @empty {
-            <tr>
-              <td colspan="7" class="py-2 text-texto-suave">No hay listas de precios activas.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="text-sm text-texto-suave">No hay listas de precios activas.</p>
+    }
   }
 </section>
