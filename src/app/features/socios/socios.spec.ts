@@ -164,7 +164,16 @@ async function crear<T>(componente: Type<T>, entradas: Record<string, unknown> =
   };
   const boton = (texto: string) =>
     [...html.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto);
-  return { html, estable, escribir, boton };
+  /** Botón cuyo texto empieza así (los de rol y "Más datos" traen una descripción). */
+  const pulsar = async (inicio: string) => {
+    const b = [...html.querySelectorAll('button')].find((x) =>
+      x.textContent?.trim().startsWith(inicio),
+    );
+    if (!b) throw new Error(inicio);
+    b.click();
+    await estable();
+  };
+  return { html, estable, escribir, boton, pulsar };
 }
 
 describe('SociosApi (contrato)', () => {
@@ -233,23 +242,30 @@ describe('SociosLista', () => {
 describe('SocioDetalle', () => {
   it('consulta el RUC, completa razón social y domicilio fiscal, y registra', async () => {
     const api = configurar();
-    const { html, escribir, boton, estable } = await crear(SocioDetalle);
+    const { html, escribir, boton, estable, pulsar } = await crear(SocioDetalle);
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await pulsar('Proveedor');
     expect(html.querySelector('#so-tipo option[value=SIN_DOCUMENTO]')).toBeNull();
+    expect(html.querySelector<HTMLSelectElement>('#so-tipo')?.value).toBe('RUC');
     escribir('#so-numero', '20131312955');
     boton('Consultar')?.click();
     await estable();
     expect(api.porDocumento).toHaveBeenCalledWith('RUC', '20131312955');
     expect(html.querySelector<HTMLInputElement>('#so-nombre')?.value).toBe('SUNAT');
-    expect(html.querySelector<HTMLInputElement>('#so-dd-0')?.value).toBe('AV. GARCILASO 1472');
+    expect(html.querySelector<HTMLInputElement>('#so-fiscal')?.value).toBe('AV. GARCILASO 1472');
     expect(html.textContent).toContain('NO HABIDO');
+    // Lo esencial del proveedor está a la vista; las cuentas, en "Más datos"
+    expect(html.querySelector('#so-dcp')).not.toBeNull();
+    expect(html.querySelector('#so-plazo')).toBeNull();
+    expect(boton('+ Cuenta')).toBeUndefined();
+    await pulsar('Más datos');
     boton('+ Cuenta')?.click();
     await estable();
     escribir('#so-kt-0', 'DETRACCIONES');
     await estable();
     expect(html.querySelector<HTMLInputElement>('#so-kb-0')?.value).toBe('BANCO DE LA NACION');
     escribir('#so-kn-0', '00-123-456789');
-    boton('Registrar socio')?.click();
+    boton('Registrar proveedor')?.click();
     await estable();
     expect(api.crear).toHaveBeenCalledWith(
       'RUC',
@@ -257,6 +273,7 @@ describe('SocioDetalle', () => {
       expect.objectContaining({
         nombre: 'SUNAT',
         esProveedor: true,
+        esCliente: false,
         direcciones: [
           { tipo: 'FISCAL', direccion: 'AV. GARCILASO 1472', ubigeo: '150101', referencia: null },
         ],
@@ -274,10 +291,60 @@ describe('SocioDetalle', () => {
     expect(navegar).toHaveBeenCalledWith(['/socios', 'nuevo']);
   });
 
+  it('primero pregunta qué se registra y a un cliente solo le pide lo necesario', async () => {
+    const api = configurar();
+    const { html, escribir, boton, estable, pulsar } = await crear(SocioDetalle);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(html.textContent).toContain('¿Qué vas a registrar?');
+    expect(html.querySelector('#so-nombre')).toBeNull();
+    await pulsar('Cliente');
+    expect(html.textContent).toContain('Registrando: Cliente');
+    expect(html.querySelector('input[formcontrolname=esCliente]')).toBeNull();
+    expect(html.querySelector('#so-dcp')).toBeNull();
+    expect(html.querySelector('#so-dcc')).toBeNull();
+    expect(html.querySelector('#so-comercial')).toBeNull();
+
+    // Sin nombre no se envía y lo dice
+    escribir('#so-numero', '46027897');
+    boton('Registrar cliente')?.click();
+    await estable();
+    expect(api.crear).not.toHaveBeenCalled();
+    expect(html.textContent).toContain('Revise los campos marcados');
+
+    escribir('#so-nombre', 'LUIS QUISPE MAMANI');
+    boton('Registrar cliente')?.click();
+    await estable();
+    expect(api.crear).toHaveBeenCalledWith(
+      'DNI',
+      '46027897',
+      expect.objectContaining({
+        esCliente: true,
+        esProveedor: false,
+        direcciones: [],
+        contactos: [],
+        cuentas: [],
+      }),
+    );
+
+    await pulsar('Cambiar');
+    expect(html.textContent).toContain('¿Qué vas a registrar?');
+  });
+
+  it('con ?rol= salta la pregunta y "Más datos" muestra el crédito del cliente', async () => {
+    configurar();
+    const { html, pulsar } = await crear(SocioDetalle, { rol: 'ambos' });
+    expect(html.textContent).not.toContain('¿Qué vas a registrar?');
+    expect(html.querySelector('#so-dcp')).not.toBeNull();
+    expect(html.querySelector('#so-dcc')).toBeNull();
+    await pulsar('Más datos');
+    expect(html.querySelector('#so-dcc')).not.toBeNull();
+    expect(html.querySelector('#so-comercial')).not.toBeNull();
+  });
+
   it('si el documento ya está registrado no consulta y ofrece abrirlo', async () => {
     const api = configurar();
     api.porDocumento.mockReturnValue(of(SOCIO));
-    const { html, escribir, boton, estable } = await crear(SocioDetalle);
+    const { html, escribir, boton, estable } = await crear(SocioDetalle, { rol: 'proveedor' });
     escribir('#so-numero', '20131312955');
     boton('Consultar')?.click();
     await estable();
@@ -287,8 +354,9 @@ describe('SocioDetalle', () => {
 
   it('consulta el DNI y avisa cuando hay que cargar a mano', async () => {
     const api = configurar();
-    const { html, escribir, boton, estable } = await crear(SocioDetalle);
-    escribir('#so-tipo', 'DNI');
+    const { html, escribir, boton, estable, pulsar } = await crear(SocioDetalle);
+    await pulsar('Cliente');
+    expect(html.querySelector<HTMLSelectElement>('#so-tipo')?.value).toBe('DNI');
     escribir('#so-numero', '46027897');
     boton('Consultar')?.click();
     await estable();
@@ -363,11 +431,10 @@ describe('SocioDetalle', () => {
   it('muestra los errores de la API', async () => {
     const api = configurar();
     api.crear.mockReturnValue(throwError(() => new Error('409')));
-    const { html, escribir, boton, estable } = await crear(SocioDetalle);
+    const { html, escribir, boton, estable } = await crear(SocioDetalle, { rol: 'ambos' });
     escribir('#so-numero', '20131312955');
     escribir('#so-nombre', 'X');
-    escribir('#so-dd-0', 'Calle 1');
-    boton('Registrar socio')?.click();
+    boton('Registrar cliente y proveedor')?.click();
     await estable();
     expect(html.querySelector('[role=alert]')).not.toBeNull();
   });

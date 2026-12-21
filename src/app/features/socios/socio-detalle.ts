@@ -35,6 +35,15 @@ interface ResultadoConsulta {
   advertencias: string[];
 }
 
+/** Lo que se registra; define qué datos se piden al crear. */
+export type RolSocio = 'CLIENTE' | 'PROVEEDOR' | 'AMBOS';
+
+const ROLES: Record<string, RolSocio> = {
+  cliente: 'CLIENTE',
+  proveedor: 'PROVEEDOR',
+  ambos: 'AMBOS',
+};
+
 @Component({
   selector: 'app-socio-detalle',
   imports: [ReactiveFormsModule, RouterLink, ErrorApi],
@@ -51,6 +60,8 @@ export class SocioDetalle implements OnInit {
 
   /** Id de la ruta; ausente al crear. */
   readonly id = input<string>();
+  /** Query param al crear (?rol=cliente|proveedor|ambos): salta la pregunta inicial. */
+  readonly rol = input<string>();
 
   protected readonly socio = signal<Socio | null>(null);
   protected readonly catalogos = signal<CatalogosSocios | null>(null);
@@ -58,6 +69,17 @@ export class SocioDetalle implements OnInit {
   protected readonly existente = signal<{ id: string; nombre: string } | null>(null);
   protected readonly error = signal<Problema | null>(null);
   protected readonly ocupado = signal(false);
+  /** Al crear: qué se registra. Hasta elegirlo no se muestra el formulario. */
+  protected readonly eleccion = signal<RolSocio | null>(null);
+  /** Al crear solo se piden los datos necesarios; el resto queda en "Más datos". */
+  protected readonly verMas = signal(false);
+  protected readonly incompleto = signal(false);
+  protected readonly completo = computed(() => !this.esNuevo() || this.verMas());
+  protected readonly nombreRol: Record<RolSocio, string> = {
+    CLIENTE: 'Cliente',
+    PROVEEDOR: 'Proveedor',
+    AMBOS: 'Cliente y proveedor',
+  };
 
   protected readonly esNuevo = computed(() => !this.id());
   protected readonly puedeEditar = computed(() =>
@@ -92,6 +114,12 @@ export class SocioDetalle implements OnInit {
     cuentas: this.fb.array([] as ReturnType<SocioDetalle['nuevaCuenta']>[]),
   });
 
+  /** Domicilio fiscal al crear: opcional (la consulta de RUC lo completa). */
+  protected readonly fiscal = this.fb.group({
+    direccion: ['', Validators.maxLength(250)],
+    ubigeo: ['', Validators.pattern(/^\d{6}$/)],
+  });
+
   protected readonly estado = this.fb.group({
     activo: [true],
     bloqueado: [false],
@@ -104,7 +132,10 @@ export class SocioDetalle implements OnInit {
     if (id) {
       void this.cargar(id);
     } else {
-      this.formulario.controls.direcciones.push(this.nuevaDireccion('FISCAL'));
+      const rol = ROLES[(this.rol() ?? '').toLowerCase()];
+      if (rol) {
+        this.elegir(rol);
+      }
     }
     if (!this.puedeEditar()) {
       this.formulario.disable();
@@ -162,6 +193,21 @@ export class SocioDetalle implements OnInit {
       numero: [c?.numero ?? '', [Validators.required, Validators.pattern(/^[0-9-]{6,30}$/)]],
       cci: [c?.cci ?? '', Validators.pattern(/^\d{20}$/)],
     });
+  }
+
+  /**
+   * Marca cliente y/o proveedor y propone el documento habitual: RUC para un proveedor (lo exige
+   * para comprarle con factura), DNI para un cliente.
+   */
+  protected elegir(rol: RolSocio): void {
+    this.eleccion.set(rol);
+    this.formulario.patchValue({
+      esCliente: rol !== 'PROVEEDOR',
+      esProveedor: rol !== 'CLIENTE',
+    });
+    if (!this.documento.controls.numeroDocumento.value) {
+      this.documento.controls.tipoDocumento.setValue(rol === 'CLIENTE' ? 'DNI' : 'RUC');
+    }
   }
 
   protected agregarDireccion(): void {
@@ -315,6 +361,10 @@ export class SocioDetalle implements OnInit {
     if (!direccion) {
       return;
     }
+    if (this.esNuevo()) {
+      this.fiscal.setValue({ direccion, ubigeo: ubigeo ?? '' });
+      return;
+    }
     const direcciones = this.formulario.controls.direcciones;
     const fiscal = direcciones.controls.find((d) => d.controls.tipo.value === 'FISCAL');
     if (fiscal) {
@@ -325,12 +375,41 @@ export class SocioDetalle implements OnInit {
   }
 
   protected async guardar(): Promise<void> {
-    if (this.formulario.invalid || (this.esNuevo() && this.documento.invalid)) {
+    const nuevo = this.esNuevo();
+    if (this.formulario.invalid || (nuevo && (this.documento.invalid || this.fiscal.invalid))) {
       this.formulario.markAllAsTouched();
       this.documento.markAllAsTouched();
+      this.fiscal.markAllAsTouched();
+      this.incompleto.set(true);
+      // Si lo que falta está en "Más datos", se abre para que se vea.
+      const f = this.formulario.controls;
+      if (
+        [f.nombreComercial, f.diasCreditoCliente, f.limiteCredito, f.observaciones].some(
+          (c) => c.invalid,
+        ) ||
+        f.plazoEntregaDias.invalid ||
+        f.direcciones.invalid ||
+        f.contactos.invalid ||
+        f.cuentas.invalid
+      ) {
+        this.verMas.set(true);
+      }
       return;
     }
+    this.incompleto.set(false);
     const v = this.formulario.getRawValue();
+    const fiscal = this.fiscal.getRawValue();
+    const direccionFiscal =
+      nuevo && fiscal.direccion.trim()
+        ? [
+            {
+              tipo: 'FISCAL' as TipoDireccion,
+              direccion: fiscal.direccion.trim(),
+              ubigeo: fiscal.ubigeo || null,
+              referencia: null,
+            },
+          ]
+        : [];
     const datos: DatosSocio = {
       nombre: v.nombre,
       nombreComercial: v.nombreComercial || null,
@@ -349,12 +428,15 @@ export class SocioDetalle implements OnInit {
       diasCreditoCliente: Number(v.diasCreditoCliente) || 0,
       limiteCredito:
         v.limiteCredito === null || String(v.limiteCredito) === '' ? null : Number(v.limiteCredito),
-      direcciones: v.direcciones.map((d) => ({
-        tipo: d.tipo,
-        direccion: d.direccion,
-        ubigeo: d.ubigeo || null,
-        referencia: d.referencia || null,
-      })),
+      direcciones: [
+        ...direccionFiscal,
+        ...v.direcciones.map((d) => ({
+          tipo: d.tipo,
+          direccion: d.direccion,
+          ubigeo: d.ubigeo || null,
+          referencia: d.referencia || null,
+        })),
+      ],
       contactos: v.contactos.map((c) => ({
         nombre: c.nombre,
         cargo: c.cargo || null,
