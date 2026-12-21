@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { perfilDePrueba } from '../../testing/sesion-falsa';
+import { BorradoresService } from '../ui/borradores.service';
 import { SesionService } from './sesion.service';
 
 describe('SesionService', () => {
@@ -86,10 +87,14 @@ describe('SesionService', () => {
   });
 
   it('el logout limpia la sesión y vuelve al login', async () => {
+    const borradores = TestBed.inject(BorradoresService);
+    borradores.guardar('cotizacion:nuevo', { cliente: 'alguien' });
     const promesa = sesion.logout();
     http.expectOne('/api/v1/auth/logout').flush(null);
     await promesa;
     expect(sesion.autenticado()).toBe(false);
+    // Lo que dejó a medias no lo ve el siguiente usuario.
+    expect(borradores.existe('cotizacion:nuevo')).toBe(false);
     expect(router.navigateByUrl).toHaveBeenCalledWith('/login');
   });
 

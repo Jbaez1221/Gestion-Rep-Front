@@ -3,6 +3,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { PERMISOS } from '../../core/auth/permisos';
 import { SesionService } from '../../core/auth/sesion.service';
+import { BorradoresService } from '../../core/ui/borradores.service';
+import { claveBorrador } from './pedido-detalle';
 
 @Component({
   selector: 'app-ventas',
@@ -19,10 +21,14 @@ import { SesionService } from '../../core/auth/sesion.service';
         </div>
         <div class="flex flex-wrap gap-2">
           @if (sesion.tiene(permisos.ventasCotizar)) {
-            <a routerLink="/ventas/cotizacion/nueva" class="btn-secundario">Nueva cotización</a>
+            <a routerLink="/ventas/cotizacion/nueva" class="btn-secundario">{{
+              borradores.existe(claveCotizacion) ? 'Continuar cotización' : 'Nueva cotización'
+            }}</a>
           }
           @if (sesion.tiene(permisos.ventasPedido)) {
-            <a routerLink="/ventas/pedido/nuevo" class="btn-primario">Nuevo pedido</a>
+            <a routerLink="/ventas/pedido/nuevo" class="btn-primario">{{
+              borradores.existe(clavePedido) ? 'Continuar pedido' : 'Nuevo pedido'
+            }}</a>
           }
         </div>
       </div>
@@ -45,6 +51,10 @@ import { SesionService } from '../../core/auth/sesion.service';
 export class Ventas {
   protected readonly sesion = inject(SesionService);
   protected readonly permisos = PERMISOS;
+  /** Si quedó una cotización o pedido nuevo sin guardar, el botón ofrece continuarlo. */
+  protected readonly borradores = inject(BorradoresService);
+  protected readonly claveCotizacion = claveBorrador('cotizacion');
+  protected readonly clavePedido = claveBorrador('pedido');
   protected readonly pestanas = [
     { ruta: 'pedidos', texto: 'Pedidos' },
     { ruta: 'cotizaciones', texto: 'Cotizaciones' },

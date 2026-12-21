@@ -26,6 +26,17 @@
 
   <app-error-api [problema]="error()" />
 
+  @if (recuperado(); as guardado) {
+    <div class="aviso-caja flex flex-wrap items-center justify-between gap-2" role="status">
+      <span>
+        Se recuperó {{ esCotizacion() ? 'la cotización' : 'el pedido' }} que dejó sin guardar (hace
+        {{ haceMinutos(guardado) }} min). Guárdelo para no perderlo: el borrador se conserva 30
+        minutos y no sobrevive a recargar la página.
+      </span>
+      <button type="button" class="btn-enlace" (click)="descartarBorrador()">Descartar</button>
+    </div>
+  }
+
   @if (cotizacion(); as c) {
     <p class="text-sm text-texto-2">
       Emitida el {{ c.fecha | date: 'dd/MM/yyyy' }} por {{ c.vendedor }} · válida hasta el
@@ -203,7 +214,7 @@
                 <td class="text-right">{{ importes()[i]?.total | number: '1.2-2' }}</td>
                 <td>
                   @if (editable()) {
-                    <button type="button" class="btn-enlace" (click)="lineas.removeAt(i)">
+                    <button type="button" class="btn-enlace" (click)="quitarLinea(i)">
                       Quitar
                     </button>
                   }

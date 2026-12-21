@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, finalize, firstValueFrom, shareReplay } from 'rxjs';
 
 import { API } from '../http/api';
+import { BorradoresService } from '../ui/borradores.service';
 import { Perfil, SucursalResumen } from '../modelos/api.modelos';
 
 /**
@@ -14,6 +15,7 @@ import { Perfil, SucursalResumen } from '../modelos/api.modelos';
 export class SesionService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly borradores = inject(BorradoresService);
 
   private readonly perfilActual = signal<Perfil | null>(null);
   private readonly sucursalElegida = signal<string | null>(null);
@@ -113,6 +115,8 @@ export class SesionService {
   }
 
   private limpiar(): void {
+    // Lo que quedó a medio hacer es del usuario que sale: no lo ve el siguiente.
+    this.borradores.vaciar();
     this.perfilActual.set(null);
     this.sucursalElegida.set(null);
   }
