@@ -423,6 +423,8 @@ export interface ArticuloCrear extends ArticuloActualizar {
   tipo: TipoArticulo | null;
   control: ControlStock;
   unidadBaseId: string | null;
+  /** Precio de venta al público con IGV; queda fijo en la lista por defecto. */
+  precioPublico?: number | null;
 }
 
 export interface Adjunto {
@@ -1542,6 +1544,39 @@ export interface PrecioFijo {
   readonly unidad: string;
   readonly precio: number;
   readonly modificadoPor: string | null;
+}
+
+/** Precio del artículo en una presentación de una lista (precio con IGV, costo sin IGV). */
+export interface PrecioArticulo {
+  readonly unidad: string;
+  readonly factor: number;
+  readonly precio: number | null;
+  readonly origen: OrigenPrecio | null;
+  readonly costoUnidad: number;
+  /** % sobre el costo del precio sin IGV; null sin precio o sin costo. */
+  readonly margenReal: number | null;
+  readonly bajoCosto: boolean;
+  readonly precioFijoId: string | null;
+}
+
+export interface PreciosEnLista {
+  readonly listaId: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly porDefecto: boolean;
+  /** Margen que aplica al artículo (el de su categoría o el de la lista). */
+  readonly margen: number | null;
+  readonly unidades: PrecioArticulo[];
+}
+
+export interface PreciosArticulo {
+  readonly articuloId: string;
+  readonly articuloCodigo: string;
+  readonly afectacionIgv: AfectacionIgv;
+  /** De dónde sale el costo; null si el usuario no tiene almacenes. */
+  readonly almacen: AlmacenRef | null;
+  readonly costoPromedio: number;
+  readonly listas: PreciosEnLista[];
 }
 
 export interface ClienteLista {

@@ -58,6 +58,7 @@ import { TIPOS_ARTICULO } from './articulos-lista';
 import { BuscadorArticulo } from './buscador-articulo';
 import { CampoProductoSunat } from './campo-producto-sunat';
 import { arbolDeCategorias, etiquetaCategoria } from './categorias';
+import { PreciosArticulo } from './precios-articulo';
 
 const PATRON_CODIGO = /^[A-Za-z0-9.-]{2,30}$/;
 const PATRON_BARRAS = /^[A-Za-z0-9-]{4,30}$/;
@@ -94,6 +95,7 @@ export function textoPropiedad(p: Propiedad, valor: string): string {
     ErrorApi,
     BuscadorArticulo,
     DetalleStock,
+    PreciosArticulo,
   ],
   templateUrl: './articulo-detalle.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -151,6 +153,7 @@ export class ArticuloDetalle implements OnInit {
   protected readonly puedeTributario = computed(() =>
     this.sesion.tiene(PERMISOS.articulosTributario),
   );
+  protected readonly puedeFijarPrecio = computed(() => this.sesion.tiene(PERMISOS.ventasPrecios));
   private readonly nombreCategoria = signal<string | null>(null);
 
   protected readonly esNuevo = computed(() => !this.id());
@@ -189,6 +192,8 @@ export class ArticuloDetalle implements OnInit {
     centroBeneficioId: [''],
     pesoKg: [null as number | null, Validators.min(0)],
     volumenM3: [null as number | null, Validators.min(0)],
+    /** Solo al crear: precio con IGV que queda fijo en la lista por defecto. */
+    precioPublico: [null as number | null, Validators.min(0.01)],
     codigosBarras: this.fb.array([] as ReturnType<ArticuloDetalle['nuevaBarra']>[]),
     codigosAlternos: this.fb.array([] as ReturnType<ArticuloDetalle['nuevoAlterno']>[]),
     unidadesAlternas: this.fb.array([] as ReturnType<ArticuloDetalle['nuevaUnidad']>[]),
@@ -792,6 +797,10 @@ export class ArticuloDetalle implements OnInit {
             tipo: v.tipo,
             control: v.tipo === 'INVENTARIABLE' ? v.control : 'NINGUNO',
             unidadBaseId: v.unidadBaseId,
+            precioPublico:
+              this.puedeFijarPrecio() && v.precioPublico !== null && String(v.precioPublico) !== ''
+                ? Number(v.precioPublico)
+                : null,
           }),
         );
         if (this.enDialogo()) {
@@ -829,6 +838,7 @@ export class ArticuloDetalle implements OnInit {
   private prepararOtro(): void {
     const f = this.formulario.controls;
     f.codigo.setValue('');
+    f.precioPublico.setValue(null);
     f.numeroParte.setValue('');
     f.descripcionCorta.setValue('');
     f.codigosBarras.clear();

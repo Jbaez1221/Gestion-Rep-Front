@@ -140,6 +140,30 @@
           </p>
         }
       </div>
+      @if (esNuevo() && puedeFijarPrecio()) {
+        <div>
+          <label for="ar-precio-publico" class="etiqueta">Precio venta al público (con IGV)</label>
+          <input
+            id="ar-precio-publico"
+            type="number"
+            min="0.01"
+            step="0.01"
+            class="campo text-right"
+            formControlName="precioPublico"
+            placeholder="Opcional"
+          />
+          @if (
+            formulario.controls.precioPublico.touched && formulario.controls.precioPublico.invalid
+          ) {
+            <p class="error-campo">Debe ser mayor que cero.</p>
+          } @else {
+            <p class="mt-1 text-xs text-texto-suave">
+              En la unidad de venta; queda fijo en la lista de precios por defecto. Vacío: sale del
+              margen de la categoría.
+            </p>
+          }
+        </div>
+      }
       @if (barraExistente(); as existente) {
         <div class="aviso-caja sm:col-span-3" role="status">
           El código {{ barra.value }} ya es de
@@ -750,6 +774,14 @@
     </div>
   }
 </div>
+
+@if (articulo(); as a) {
+  @if (sesion.tiene(permisos.ventasLeer) && !enDialogo()) {
+    <div class="mt-4">
+      <app-precios-articulo [articuloId]="a.id" />
+    </div>
+  }
+}
 
 <ng-template #camposIngreso>
   <div [formGroup]="ingreso" class="space-y-2">

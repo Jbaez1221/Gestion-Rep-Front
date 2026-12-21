@@ -1,0 +1,162 @@
+<section class="tarjeta space-y-3" aria-labelledby="titulo-precios">
+  <div class="flex flex-wrap items-end justify-between gap-2">
+    <div>
+      <h3 id="titulo-precios" class="font-semibold">Precios de venta</h3>
+      <p class="text-xs text-texto-suave">
+        Precios con IGV. Un precio fijo manda sobre el margen; sin él se calcula con el costo
+        promedio y el margen de la categoría (o el de la lista).
+      </p>
+    </div>
+    @if (almacenes().length > 1) {
+      <div>
+        <label for="pr-almacen" class="etiqueta">Costo del almacén</label>
+        <select id="pr-almacen" class="campo" [formControl]="almacen" (change)="cargar()">
+          @for (al of almacenes(); track al.id) {
+            <option [value]="al.id">{{ al.codigo }} · {{ al.sucursalNombre }}</option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+
+  <app-error-api [problema]="error()" />
+
+  @if (datos(); as d) {
+    <p class="text-sm">
+      Costo promedio
+      @if (d.almacen) {
+        en <span class="font-mono">{{ d.almacen.codigo }}</span>
+      }
+      : <strong>S/ {{ d.costoPromedio | number: '1.2-4' }}</strong> sin IGV
+      @if (d.costoPromedio <= 0) {
+        <span class="insignia-alerta ml-1">Sin costo: solo hay precio si es fijo</span>
+      }
+    </p>
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Lista</th>
+            <th scope="col">Unidad</th>
+            <th scope="col" class="text-right">Costo</th>
+            <th scope="col" class="text-right">Precio con IGV</th>
+            <th scope="col">Origen</th>
+            <th scope="col" class="text-right">Margen</th>
+            @if (puedeEditar()) {
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-borde">
+          @for (l of d.listas; track l.listaId) {
+            @for (u of l.unidades; track u.unidad; let primera = $first) {
+              <tr>
+                <td>
+                  @if (primera) {
+                    {{ l.nombre }}
+                    @if (l.porDefecto) {
+                      <span class="insignia-info ml-1">Público</span>
+                    }
+                  }
+                </td>
+                <td class="font-mono">
+                  {{ u.unidad }}
+                  @if (u.factor !== 1) {
+                    <span class="text-xs text-texto-suave">×{{ u.factor | number: '1.0-4' }}</span>
+                  }
+                </td>
+                <td class="text-right">{{ u.costoUnidad | number: '1.2-2' }}</td>
+                @if (editando() === clave(l, u)) {
+                  <td class="text-right" colspan="3">
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                      <label [for]="'pr-nuevo-' + clave(l, u)" class="sr-only"
+                        >Precio con IGV para {{ l.nombre }} {{ u.unidad }}</label
+                      >
+                      <input
+                        [id]="'pr-nuevo-' + clave(l, u)"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        class="campo w-28 text-right"
+                        [formControl]="nuevoPrecio"
+                        (keydown.enter)="fijar(l, u)"
+                        (keydown.escape)="cancelar()"
+                      />
+                      @if (avisoNuevo(); as av) {
+                        @if (av.bajo) {
+                          <span class="insignia-peligro">Bajo el costo</span>
+                        } @else if (av.margen !== null) {
+                          <span class="text-xs text-texto-suave"
+                            >{{ av.margen | number: '1.0-2' }} %</span
+                          >
+                        }
+                      }
+                    </div>
+                  </td>
+                  <td class="whitespace-nowrap text-right">
+                    <button
+                      type="button"
+                      class="btn-enlace"
+                      [disabled]="guardando()"
+                      (click)="fijar(l, u)"
+                    >
+                      Guardar
+                    </button>
+                    <button type="button" class="btn-enlace ml-2" (click)="cancelar()">
+                      Cancelar
+                    </button>
+                  </td>
+                } @else {
+                  <td class="text-right font-semibold">
+                    @if (u.precio !== null) {
+                      {{ u.precio | number: '1.2-2' }}
+                    } @else {
+                      <span class="text-texto-suave">Sin precio</span>
+                    }
+                  </td>
+                  <td>
+                    @if (u.origen === 'FIJO') {
+                      <span class="insignia-neutra">Fijo</span>
+                    } @else if (u.origen === 'MARGEN') {
+                      <span class="text-xs text-texto-suave"
+                        >Margen {{ l.margen | number: '1.0-2' }} %</span
+                      >
+                    }
+                  </td>
+                  <td class="text-right">
+                    @if (u.bajoCosto) {
+                      <span class="insignia-peligro">Bajo el costo</span>
+                    } @else if (u.margenReal !== null) {
+                      {{ u.margenReal | number: '1.0-2' }} %
+                    }
+                  </td>
+                  @if (puedeEditar()) {
+                    <td class="whitespace-nowrap text-right">
+                      <button type="button" class="btn-enlace" (click)="editar(l, u)">
+                        {{ u.origen === 'FIJO' ? 'Cambiar' : 'Fijar precio' }}
+                      </button>
+                      @if (u.origen === 'FIJO') {
+                        <button
+                          type="button"
+                          class="btn-enlace ml-2"
+                          [disabled]="guardando()"
+                          (click)="usarMargen(l, u)"
+                        >
+                          Usar margen
+                        </button>
+                      }
+                    </td>
+                  }
+                }
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="7" class="py-2 text-texto-suave">No hay listas de precios activas.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
