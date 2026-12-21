@@ -54,14 +54,6 @@
       }
     </div>
     <div>
-      <label for="tipo" class="etiqueta">Tipo</label>
-      <select id="tipo" class="campo" formControlName="tipo">
-        <option value="TIENDA">Tienda</option>
-        <option value="ALMACEN">Almacén</option>
-        <option value="OFICINA">Oficina</option>
-      </select>
-    </div>
-    <div>
       <label for="telefono" class="etiqueta">Teléfono</label>
       <input id="telefono" class="campo" formControlName="telefono" />
     </div>
@@ -100,6 +92,89 @@
       </div>
     }
   </form>
+
+  @if (esNueva()) {
+    <p class="text-sm text-texto-suave">
+      La sede no tiene un tipo fijo: es punto de venta, almacén u oficina según lo que le agregue
+      (cajas y series, almacenes, áreas). Se crea con su almacén principal.
+    </p>
+  }
+
+  @if (contenido(); as c) {
+    <div class="tarjeta space-y-3" aria-labelledby="titulo-contenido">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="titulo-contenido" class="text-lg font-semibold">Qué tiene esta sede</h2>
+        @for (f of c.funciones; track f) {
+          <span class="insignia-info">{{ nombreFuncion[f] }}</span>
+        } @empty {
+          <span class="insignia-neutra">Sin uso activo</span>
+        }
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div>
+          <h3 class="font-semibold">Cajas</h3>
+          <ul class="text-sm">
+            @for (e of c.cajas; track e.codigo) {
+              <li [class.text-texto-suave]="!e.activo">
+                <span class="font-mono">{{ e.codigo }}</span> · {{ e.nombre }}
+                @if (!e.activo) {
+                  (inactiva)
+                }
+              </li>
+            } @empty {
+              <li class="text-texto-suave">Sin cajas.</li>
+            }
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Series</h3>
+          <ul class="text-sm">
+            @for (e of c.series; track e.codigo) {
+              <li [class.text-texto-suave]="!e.activo">
+                <span class="font-mono">{{ e.codigo }}</span> ·
+                {{ nombreComprobante[e.nombre] ?? e.nombre }}
+                @if (!e.activo) {
+                  (inactiva)
+                }
+              </li>
+            } @empty {
+              <li class="text-texto-suave">Sin series.</li>
+            }
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Áreas</h3>
+          <ul class="text-sm">
+            @for (e of c.areas; track e.codigo) {
+              <li [class.text-texto-suave]="!e.activo">
+                <span class="font-mono">{{ e.codigo }}</span> · {{ e.nombre }}
+                @if (e.detalle) {
+                  <span class="text-xs text-texto-suave">({{ e.detalle }})</span>
+                }
+              </li>
+            } @empty {
+              <li class="text-texto-suave">Sin áreas. Asígnelas en Centros de costo › Catálogo.</li>
+            }
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold">Usuarios</h3>
+          <ul class="text-sm">
+            @for (e of c.usuarios; track e.codigo) {
+              <li [class.text-texto-suave]="!e.activo">
+                {{ e.nombre }} <span class="font-mono text-xs">({{ e.codigo }})</span>
+                @if (e.detalle) {
+                  · {{ e.detalle }}
+                }
+              </li>
+            } @empty {
+              <li class="text-texto-suave">Sin usuarios asignados.</li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  }
 
   @if (!esNueva() && sesion.tiene(permisos.almacenesLeer)) {
     <div class="tarjeta space-y-3">

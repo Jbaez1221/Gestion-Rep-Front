@@ -14,12 +14,33 @@ import { firstValueFrom } from 'rxjs';
 import { PERMISOS } from '../../core/auth/permisos';
 import { SesionService } from '../../core/auth/sesion.service';
 import { Problema, aProblema } from '../../core/http/problema';
-import { Almacen, Sucursal, SucursalGuardar, TipoSucursal } from '../../core/modelos/api.modelos';
+import {
+  Almacen,
+  ContenidoSede,
+  FuncionSede,
+  Sucursal,
+  SucursalGuardar,
+} from '../../core/modelos/api.modelos';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { ErrorApi } from '../../shared/ui/error-api';
 import { SucursalesApi } from './sucursales.api';
 
 const PATRON_CODIGO = /^[A-Za-z0-9-]{1,20}$/;
+
+export const NOMBRE_FUNCION: Record<FuncionSede, string> = {
+  PUNTO_VENTA: 'Punto de venta',
+  ALMACEN: 'Almacén',
+  OFICINAS: 'Oficinas',
+};
+
+const NOMBRE_COMPROBANTE: Record<string, string> = {
+  FACTURA: 'Factura',
+  BOLETA: 'Boleta',
+  NOTA_CREDITO: 'Nota de crédito',
+  NOTA_DEBITO: 'Nota de débito',
+  GUIA_REMISION: 'Guía de remisión',
+  RETENCION: 'Retención',
+};
 
 @Component({
   selector: 'app-sucursal-detalle',
@@ -40,6 +61,9 @@ export class SucursalDetalle implements OnInit {
 
   protected readonly sucursal = signal<Sucursal | null>(null);
   protected readonly almacenes = signal<Almacen[]>([]);
+  protected readonly contenido = signal<ContenidoSede | null>(null);
+  protected readonly nombreFuncion = NOMBRE_FUNCION;
+  protected readonly nombreComprobante = NOMBRE_COMPROBANTE;
   protected readonly error = signal<Problema | null>(null);
   protected readonly guardando = signal(false);
   protected readonly editandoAlmacen = signal<string | null>(null);
@@ -51,7 +75,6 @@ export class SucursalDetalle implements OnInit {
   protected readonly formulario = this.fb.group({
     codigo: ['', [Validators.required, Validators.pattern(PATRON_CODIGO)]],
     nombre: ['', [Validators.required, Validators.maxLength(150)]],
-    tipo: ['TIENDA' as TipoSucursal, Validators.required],
     direccion: ['', Validators.maxLength(250)],
     ubigeo: ['', Validators.pattern(/^\d{6}$/)],
     telefono: ['', Validators.maxLength(30)],
@@ -86,7 +109,6 @@ export class SucursalDetalle implements OnInit {
       this.formulario.patchValue({
         codigo: s.codigo,
         nombre: s.nombre,
-        tipo: s.tipo,
         direccion: s.direccion ?? '',
         ubigeo: s.ubigeo ?? '',
         telefono: s.telefono ?? '',
@@ -95,6 +117,7 @@ export class SucursalDetalle implements OnInit {
       if (this.sesion.tiene(PERMISOS.almacenesLeer)) {
         this.almacenes.set(await firstValueFrom(this.api.almacenes(id)));
       }
+      this.contenido.set(await firstValueFrom(this.api.contenido(id)));
     } catch (e) {
       this.error.set(aProblema(e));
     }
@@ -108,7 +131,6 @@ export class SucursalDetalle implements OnInit {
     const v = this.formulario.getRawValue();
     const datos: SucursalGuardar = {
       nombre: v.nombre,
-      tipo: v.tipo,
       direccion: v.direccion || null,
       ubigeo: v.ubigeo || null,
       telefono: v.telefono || null,
@@ -186,6 +208,7 @@ export class SucursalDetalle implements OnInit {
 
   private async recargarAlmacenes(sucursalId: string): Promise<void> {
     this.almacenes.set(await firstValueFrom(this.api.almacenes(sucursalId)));
+    this.contenido.set(await firstValueFrom(this.api.contenido(sucursalId)));
   }
 
   private async ejecutar(accion: () => Promise<void>): Promise<void> {

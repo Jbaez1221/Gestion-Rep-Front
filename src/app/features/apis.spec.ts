@@ -32,7 +32,6 @@ describe('servicios de API (contrato con Repuestos-Back)', () => {
     const api = TestBed.inject(SucursalesApi);
     const datos = {
       nombre: 'X',
-      tipo: 'TIENDA' as const,
       direccion: null,
       ubigeo: null,
       telefono: null,
@@ -50,6 +49,8 @@ describe('servicios de API (contrato con Repuestos-Back)', () => {
     espera('PATCH', '/api/v1/sucursales/s1/estado', { activo: false });
     api.almacenes('s1').subscribe();
     espera('GET', '/api/v1/sucursales/s1/almacenes', undefined, []);
+    api.contenido('s1').subscribe();
+    espera('GET', '/api/v1/sucursales/s1/contenido');
     api.crearAlmacen('s1', 'A1', 'Mermas').subscribe();
     espera('POST', '/api/v1/sucursales/s1/almacenes', { codigo: 'A1', nombre: 'Mermas' });
     api.renombrarAlmacen('a1', 'Nuevo').subscribe();

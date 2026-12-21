@@ -26,6 +26,7 @@ import { ErrorApi } from '../../shared/ui/error-api';
 import { UsuariosApi } from '../usuarios/usuarios.api';
 import { conDescendientes, hoyEnLima, indentar, ordenarComoArbol } from './arbol';
 import { CentrosApi } from './centros.api';
+import { OpcionSede, cargadorDeSedes } from './sedes';
 
 interface OpcionUsuario {
   readonly id: string;
@@ -60,6 +61,24 @@ export class CatalogoCentros implements OnInit {
     OPERACIONES: 'Costo de operaciones',
   };
   protected readonly usuarios = signal<OpcionUsuario[]>([]);
+  protected readonly sedes = signal<OpcionSede[]>([]);
+  private readonly cargarSedes = cargadorDeSedes();
+  /** La sede propia del área en edición, aunque no esté en la lista (inactiva o no visible). */
+  protected readonly opcionesSede = computed(() => {
+    const actual = this.editando();
+    const lista = this.sedes();
+    if (!actual || actual === 'nuevo' || !actual.sucursalId) return lista;
+    if (lista.some((s) => s.id === actual.sucursalId)) return lista;
+    const propia = actual.sede && !actual.sede.heredada ? actual.sede : null;
+    return [
+      ...lista,
+      {
+        id: actual.sucursalId,
+        codigo: propia?.codigo ?? '?',
+        nombre: propia?.nombre ?? 'Sede no disponible',
+      },
+    ];
+  });
   protected readonly editando = signal<Centro | 'nuevo' | null>(null);
   protected readonly error = signal<Problema | null>(null);
   protected readonly guardando = signal(false);
@@ -91,6 +110,7 @@ export class CatalogoCentros implements OnInit {
     funcion: ['' as FuncionCosto | ''],
     cuentaDestino: ['', Validators.pattern(/^9\d{1,5}$/)],
     centroBeneficioId: [''],
+    sucursalId: [''],
     responsableId: [''],
     vigenteDesde: [hoyEnLima(), Validators.required],
     vigenteHasta: [''],
@@ -113,6 +133,9 @@ export class CatalogoCentros implements OnInit {
         this.beneficios.set(await firstValueFrom(this.api.listar('BENEFICIO')));
         if (this.funciones().length === 0) {
           this.funciones.set(await firstValueFrom(this.api.funciones()));
+        }
+        if (this.sedes().length === 0) {
+          this.sedes.set(await this.cargarSedes());
         }
       }
       if (this.usuarios().length === 0 && this.sesion.tiene(PERMISOS.usuariosLeer)) {
@@ -145,6 +168,7 @@ export class CatalogoCentros implements OnInit {
       funcion: c.funcion ?? '',
       cuentaDestino: c.cuentaDestino ?? '',
       centroBeneficioId: c.centroBeneficioId ?? '',
+      sucursalId: c.sucursalId ?? '',
       responsableId: c.responsable?.id ?? '',
       vigenteDesde: c.vigenteDesde,
       vigenteHasta: c.vigenteHasta ?? '',
@@ -182,6 +206,7 @@ export class CatalogoCentros implements OnInit {
             funcion: v.funcion || null,
             cuentaDestino: v.cuentaDestino || null,
             centroBeneficioId: v.centroBeneficioId || null,
+            sucursalId: v.sucursalId || null,
           }
         : {}),
     };

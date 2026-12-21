@@ -6,15 +6,14 @@ import { API } from '../../core/http/api';
 import { aParametros } from '../../core/http/parametros';
 import {
   Almacen,
+  ContenidoSede,
   Pagina,
   Sucursal,
   SucursalGuardar,
-  TipoSucursal,
 } from '../../core/modelos/api.modelos';
 
 export interface FiltroSucursales {
   texto?: string;
-  tipo?: TipoSucursal | '';
   activa?: boolean | null;
   pagina?: number;
   tamanio?: number;
@@ -28,7 +27,6 @@ export class SucursalesApi {
     return this.http.get<Pagina<Sucursal>>(`${API}/sucursales`, {
       params: aParametros({
         texto: f.texto,
-        tipo: f.tipo,
         activa: f.activa,
         pagina: f.pagina,
         tamanio: f.tamanio,
@@ -50,6 +48,11 @@ export class SucursalesApi {
 
   cambiarEstado(id: string, activo: boolean): Observable<Sucursal> {
     return this.http.patch<Sucursal>(`${API}/sucursales/${id}/estado`, { activo });
+  }
+
+  /** Todo lo que tiene la sede (almacenes, cajas, series, áreas y usuarios) y lo que es por eso. */
+  contenido(id: string): Observable<ContenidoSede> {
+    return this.http.get<ContenidoSede>(`${API}/sucursales/${id}/contenido`);
   }
 
   almacenes(sucursalId: string): Observable<Almacen[]> {

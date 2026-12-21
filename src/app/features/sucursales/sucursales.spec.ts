@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { ALMACENES, SUCURSAL, pagina } from '../../testing/datos';
+import { ContenidoSede } from '../../core/modelos/api.modelos';
 import { sesionFalsa } from '../../testing/sesion-falsa';
 import { SucursalDetalle } from './sucursal-detalle';
 import { SucursalesApi } from './sucursales.api';
@@ -18,6 +19,38 @@ const TODOS = [
   'almacenes:update',
 ];
 
+const CONTENIDO: ContenidoSede = {
+  sucursalId: 's-1',
+  funciones: ['PUNTO_VENTA', 'ALMACEN', 'OFICINAS'],
+  almacenes: [],
+  cajas: [
+    { clase: 'CAJA', id: 'c1', codigo: 'CAJA01', nombre: 'Mostrador', detalle: null, activo: true },
+  ],
+  series: [
+    { clase: 'SERIE', id: null, codigo: 'B001', nombre: 'BOLETA', detalle: null, activo: true },
+  ],
+  areas: [
+    {
+      clase: 'AREA',
+      id: 'a1',
+      codigo: 'CC-TAL',
+      nombre: 'Taller',
+      detalle: 'Costo de operaciones y servicios',
+      activo: true,
+    },
+  ],
+  usuarios: [
+    {
+      clase: 'USUARIO',
+      id: 'u1',
+      codigo: 'vendedor1',
+      nombre: 'Ana Pérez',
+      detalle: 'VENDEDOR',
+      activo: false,
+    },
+  ],
+};
+
 function apiFalsa() {
   return {
     listar: vi.fn(() => of(pagina([SUCURSAL]))),
@@ -30,6 +63,7 @@ function apiFalsa() {
     renombrarAlmacen: vi.fn(() => of(ALMACENES[1])),
     cambiarEstadoAlmacen: vi.fn(() => of(ALMACENES[1])),
     marcarPrincipal: vi.fn(() => of(ALMACENES[1])),
+    contenido: vi.fn(() => of(CONTENIDO)),
   };
 }
 
@@ -70,11 +104,9 @@ describe('SucursalesLista', () => {
     expect(html.textContent).toContain('Activa');
     expect(html.textContent).toContain('Nueva sucursal');
 
-    const tipo = html.querySelector<HTMLSelectElement>('#f-tipo');
+    expect(html.querySelector('#f-tipo')).toBeNull();
     const activa = html.querySelector<HTMLSelectElement>('#f-activa');
-    if (tipo && activa) {
-      tipo.value = 'TIENDA';
-      tipo.dispatchEvent(new Event('change'));
+    if (activa) {
       activa.value = 'false';
       activa.dispatchEvent(new Event('change'));
     }
@@ -82,7 +114,6 @@ describe('SucursalesLista', () => {
     await estable(fixture);
     expect(api.listar).toHaveBeenLastCalledWith({
       texto: '',
-      tipo: 'TIENDA',
       activa: false,
       pagina: 0,
     });
@@ -128,6 +159,25 @@ describe('SucursalDetalle', () => {
       expect.objectContaining({ codigo: 'NUE01', nombre: 'Nueva', ubigeo: null }),
     );
     expect(router.navigate).toHaveBeenCalledWith(['/sucursales', 's-9']);
+  });
+
+  it('muestra lo que tiene la sede y lo que es por eso', async () => {
+    const { html } = await crear('s-1');
+    expect(html.querySelector('#tipo')).toBeNull();
+    const texto = html.textContent ?? '';
+    expect(texto).toContain('Qué tiene esta sede');
+    expect(texto).toContain('Punto de venta');
+    expect(texto).toContain('Oficinas');
+    expect(texto).toContain('CAJA01');
+    expect(texto).toContain('Boleta');
+    expect(texto).toContain('CC-TAL');
+    expect(texto).toContain('Ana Pérez');
+  });
+
+  it('al crear explica que la sede no tiene tipo fijo', async () => {
+    const { html, api } = await crear();
+    expect(html.textContent).toContain('no tiene un tipo fijo');
+    expect(api.contenido).not.toHaveBeenCalled();
   });
 
   it('edita, cambia el estado y gestiona almacenes', async () => {

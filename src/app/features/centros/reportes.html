@@ -11,6 +11,16 @@
       }
     </select>
   </div>
+  <div>
+    <label for="r-sede" class="etiqueta">Sede (costos)</label>
+    <select id="r-sede" class="campo" formControlName="sede">
+      <option value="">Todas</option>
+      <option value="CORPORATIVO">Corporativas (sin sede)</option>
+      @for (s of sedes(); track s.id) {
+        <option [value]="s.id">{{ s.codigo }} · {{ s.nombre }}</option>
+      }
+    </select>
+  </div>
   <button type="submit" class="btn-secundario">Ver</button>
 </form>
 
@@ -25,6 +35,7 @@
     <thead>
       <tr>
         <th scope="col">Centro</th>
+        <th scope="col">Sede</th>
         <th scope="col" class="text-right">Presupuesto</th>
         <th scope="col" class="text-right">Real</th>
         <th scope="col" class="text-right">Diferencia</th>
@@ -35,6 +46,9 @@
       @for (f of costos(); track f.id) {
         <tr [class.font-semibold]="!f.imputable">
           <td [class]="indentar(f.nivel)">{{ f.codigo }} · {{ f.nombre }}</td>
+          <td class="font-mono text-xs">
+            {{ f.sede ?? (f.imputable ? 'Corporativa' : '') }}
+          </td>
           <td class="text-right">{{ f.presupuesto | currency }}</td>
           <td class="text-right">{{ f.real | currency }}</td>
           <td class="text-right" [class.text-peligro-texto]="f.diferencia < 0">

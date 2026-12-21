@@ -1727,7 +1727,6 @@ test('07 sucursales y almacenes', async ({ browser }) => {
   const llenar = async (codigo: string, sunat: string) => {
     await page.locator('#codigo').fill(codigo);
     await page.locator('#nombre').fill('Tienda QA Sicuani');
-    await page.locator('#tipo').selectOption('TIENDA');
     await page.locator('#telefono').fill('084 351 200');
     await page.locator('#direccion').fill('Av. Manuel Callo Zevallos 310, Sicuani');
     await page.locator('#ubigeo').fill('080601');

@@ -7,18 +7,9 @@
   </div>
 
   <form [formGroup]="filtros" (ngSubmit)="buscar(0)" class="tarjeta grid gap-3 sm:grid-cols-4">
-    <div class="sm:col-span-2">
+    <div class="sm:col-span-3">
       <label for="f-texto" class="etiqueta">Código o nombre</label>
       <input id="f-texto" class="campo" formControlName="texto" />
-    </div>
-    <div>
-      <label for="f-tipo" class="etiqueta">Tipo</label>
-      <select id="f-tipo" class="campo" formControlName="tipo">
-        <option value="">Todos</option>
-        <option value="TIENDA">Tienda</option>
-        <option value="ALMACEN">Almacén</option>
-        <option value="OFICINA">Oficina</option>
-      </select>
     </div>
     <div>
       <label for="f-activa" class="etiqueta">Estado</label>
@@ -41,7 +32,6 @@
         <tr>
           <th scope="col">Código</th>
           <th scope="col">Nombre</th>
-          <th scope="col">Tipo</th>
           <th scope="col">Estado</th>
           <th scope="col"><span class="sr-only">Acciones</span></th>
         </tr>
@@ -51,7 +41,6 @@
           <tr>
             <td class="font-mono">{{ s.codigo }}</td>
             <td>{{ s.nombre }}</td>
-            <td>{{ s.tipo }}</td>
             <td>
               <span [class]="s.activa ? 'insignia-ok' : 'insignia-neutra'">{{
                 s.activa ? 'Activa' : 'Inactiva'
@@ -61,7 +50,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="5" class="py-6 text-center text-texto-suave">
+            <td colspan="4" class="py-6 text-center text-texto-suave">
               No hay sucursales con esos filtros.
             </td>
           </tr>
