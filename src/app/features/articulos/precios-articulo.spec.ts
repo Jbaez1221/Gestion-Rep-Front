@@ -6,7 +6,7 @@ import { PreciosArticulo as Precios } from '../../core/modelos/api.modelos';
 import { sesionFalsa } from '../../testing/sesion-falsa';
 import { InventarioApi } from '../inventario/inventario.api';
 import { VentasApi } from '../ventas/ventas.api';
-import { PreciosArticulo, margenSobreCosto, sinIgv } from './precios-articulo';
+import { PreciosArticulo, conIgv, margenSobreCosto, sinIgv } from './precios-articulo';
 
 const PRECIOS: Precios = {
   articuloId: 'a1',
@@ -130,6 +130,8 @@ describe('precio sin IGV y margen', () => {
   it('quita el IGV solo si está gravado y calcula el margen sobre el costo', () => {
     expect(sinIgv(11.8, 'GRAVADO')).toBeCloseTo(10);
     expect(sinIgv(11.8, 'EXONERADO')).toBe(11.8);
+    expect(conIgv(10, 'GRAVADO')).toBeCloseTo(11.8);
+    expect(conIgv(10, 'INAFECTO')).toBe(10);
     expect(margenSobreCosto(17.7, 10, 'GRAVADO')).toBeCloseTo(50);
     expect(margenSobreCosto(11, 10, 'GRAVADO')).toBeLessThan(0);
     expect(margenSobreCosto(10, 0, 'GRAVADO')).toBeNull();
@@ -137,20 +139,30 @@ describe('precio sin IGV y margen', () => {
 });
 
 describe('PreciosArticulo', () => {
-  it('muestra cada lista y presentación con costo, origen, margen y el aviso de bajo costo', async () => {
+  it('como en SAP: se elige la lista y se ve compra y venta por unidad', async () => {
     const { ventas } = configurar(['ventas:read', 'inventario:read']);
-    const { html } = await crear();
+    const { html, escribir, estable } = await crear();
     expect(ventas.preciosDeArticulo).toHaveBeenCalledWith('a1', null);
-    const texto = html.textContent ?? '';
-    expect(texto).toContain('Mostrador');
-    expect(texto).toContain('Público');
+    // Empieza en la lista del público, una fila por unidad.
+    const lista = html.querySelector<HTMLSelectElement>('#pr-lista');
+    expect(lista?.selectedOptions[0]?.textContent).toContain('Mostrador (público)');
+    expect(html.querySelectorAll('tbody tr')).toHaveLength(2);
+    let texto = html.textContent ?? '';
+    expect(texto).toContain('11.80'); // compra con IGV (10 + 18 %)
     expect(texto).toContain('16.60');
-    expect(texto).toContain('Margen 40 %');
+    expect(texto).toContain('sin IGV 14.07');
+    expect(texto).toContain('Costo + 40 %');
     expect(texto).toContain('40.68 %');
     expect(texto).toContain('Fijo');
     expect(texto).toContain('Bajo el costo');
-    expect(texto).toContain('Sin precio');
+    expect(texto).not.toContain('Sin precio');
     expect(texto).toContain('CUS01-01');
+    escribir('#pr-lista', 'l2');
+    await estable();
+    texto = html.textContent ?? '';
+    expect(html.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(texto).toContain('Sin precio');
+    expect(texto).not.toContain('16.60');
     // Sin permiso de precios no se edita
     expect(html.querySelectorAll('button')).toHaveLength(0);
   });
@@ -198,7 +210,9 @@ describe('PreciosArticulo', () => {
       ),
     );
     const { html, boton, escribir, estable } = await crear();
-    boton('Fijar precio')[1]?.click();
+    escribir('#pr-lista', 'l2');
+    await estable();
+    boton('Fijar precio')[0]?.click();
     await estable();
     escribir('#pr-nuevo-l2\\|NIU', '');
     await estable();

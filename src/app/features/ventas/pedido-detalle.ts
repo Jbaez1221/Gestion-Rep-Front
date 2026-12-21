@@ -2,13 +2,16 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  OnDestroy,
   OnInit,
   computed,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   NonNullableFormBuilder,
@@ -16,7 +19,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, firstValueFrom } from 'rxjs';
 
 import { PERMISOS } from '../../core/auth/permisos';
 import { SesionService } from '../../core/auth/sesion.service';
@@ -35,6 +38,7 @@ import {
   SocioListado,
   TipoComprobanteVenta,
 } from '../../core/modelos/api.modelos';
+import { BorradoresService } from '../../core/ui/borradores.service';
 import { NotificacionesService } from '../../core/ui/notificaciones.service';
 import { DialogosService } from '../../shared/ui/dialogos';
 import { ErrorApi } from '../../shared/ui/error-api';
@@ -51,6 +55,18 @@ import {
   siglaDocumento,
 } from './calculo-venta';
 import { VentasApi } from './ventas.api';
+
+/** Lo que se guarda al salir sin grabar, para retomarlo al volver. */
+interface Borrador {
+  cliente: ClienteRef | null;
+  cabecera: ReturnType<PedidoDetalle['cabecera']['getRawValue']>;
+  lineas: ReturnType<PedidoDetalle['lineas']['getRawValue']>;
+}
+
+/** Clave del borrador: la cotización (o pedido) nueva o la que se está editando. */
+export function claveBorrador(modo: 'pedido' | 'cotizacion', id?: string | null): string {
+  return `${modo}:${id ?? 'nuevo'}`;
+}
 
 /**
  * Mostrador: busca, agrega al pedido con el precio de la lista del cliente y lo pasa a caja. En modo
@@ -70,13 +86,14 @@ import { VentasApi } from './ventas.api';
   templateUrl: './pedido-detalle.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PedidoDetalle implements OnInit {
+export class PedidoDetalle implements OnInit, OnDestroy {
   private readonly dialogos = inject(DialogosService);
   private readonly api = inject(VentasApi);
   private readonly inventarioApi = inject(InventarioApi);
   private readonly router = inject(Router);
   private readonly avisos = inject(NotificacionesService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly borradores = inject(BorradoresService);
   protected readonly sesion = inject(SesionService);
   protected readonly permisos = PERMISOS;
   protected readonly nombres = NOMBRE_ESTADO_PEDIDO;
@@ -101,6 +118,10 @@ export class PedidoDetalle implements OnInit {
   protected readonly resultado = signal<Mostrador | null>(null);
   protected readonly error = signal<Problema | null>(null);
   protected readonly guardando = signal(false);
+  /** Cuándo se guardó el borrador recuperado (para el aviso); null si no se recuperó nada. */
+  protected readonly recuperado = signal<number | null>(null);
+  /** Cambios que no pasan por los formularios (cliente, líneas agregadas o quitadas). */
+  private cambios = false;
 
   protected readonly editable = computed(() =>
     this.esCotizacion()
@@ -111,6 +132,18 @@ export class PedidoDetalle implements OnInit {
   );
 
   protected readonly busqueda = this.fb.control('');
+  /** Resultados desplegados bajo la fila de búsqueda de la tabla. */
+  protected readonly abierto = signal(false);
+  /** El resultado resaltado (flechas): Enter lo agrega. */
+  protected readonly activo = signal(0);
+  protected readonly sugerencias = computed(() =>
+    this.abierto() ? (this.resultado()?.articulos ?? []) : [],
+  );
+  /** Sin almacén no hay precios ni stock que buscar: la fila de búsqueda lo avisa. */
+  protected readonly sinAlmacen = computed(() => !this.valoresCabecera().almacenId);
+  private readonly campoBusqueda = viewChild<ElementRef<HTMLInputElement>>('campoBusqueda');
+  /** Texto de la última búsqueda: si no cambió, Enter agrega en vez de volver a buscar. */
+  private ultimaBusqueda: string | null = null;
   protected readonly cabecera = this.fb.group({
     almacenId: ['', Validators.required],
     tipoComprobante: ['BOLETA' as TipoComprobanteVenta],
@@ -156,10 +189,89 @@ export class PedidoDetalle implements OnInit {
     return null;
   });
 
+  constructor() {
+    // Busca mientras escribe (con una pausa), sin tener que pulsar Enter.
+    this.busqueda.valueChanges.pipe(debounceTime(350), takeUntilDestroyed()).subscribe((texto) => {
+      if (texto.trim().length >= 2 && texto !== this.ultimaBusqueda) void this.buscar();
+      if (!texto.trim()) this.abierto.set(false);
+    });
+  }
+
   ngOnInit(): void {
     void this.cargarAlmacenes();
     const id = this.id();
     if (id) void this.cargar(id);
+    else this.recuperar();
+  }
+
+  /**
+   * Al irse a otra pantalla (p. ej. a Artículos a consultar algo) sin guardar, deja el trabajo en
+   * memoria un rato para retomarlo al volver.
+   */
+  ngOnDestroy(): void {
+    const clave = this.clave();
+    const hayAlgo = this.lineas.length > 0 || this.cliente() !== null;
+    const tocado = this.cambios || this.cabecera.dirty || this.lineas.dirty;
+    if (this.editable() && hayAlgo && tocado) {
+      this.borradores.guardar(clave, {
+        cliente: this.cliente(),
+        cabecera: this.cabecera.getRawValue(),
+        lineas: this.lineas.getRawValue(),
+      } satisfies Borrador);
+    }
+  }
+
+  private clave(): string {
+    return claveBorrador(this.modo(), this.id());
+  }
+
+  /** Retoma lo que quedó sin guardar en esta misma pantalla, si aún está vigente. */
+  private recuperar(): void {
+    if (!this.editable()) return;
+    const b = this.borradores.leer<Borrador>(this.clave());
+    if (!b) return;
+    this.cliente.set(b.valor.cliente);
+    this.cabecera.patchValue(b.valor.cabecera);
+    this.lineas.clear();
+    b.valor.lineas.forEach((l) => this.lineas.push(this.nuevaLinea(l)));
+    this.cambios = true;
+    this.recuperado.set(b.guardado);
+  }
+
+  /** Minutos desde que se dejó el borrador (para el aviso). */
+  protected haceMinutos(guardado: number): number {
+    return Math.max(0, Math.round((Date.now() - guardado) / 60_000));
+  }
+
+  /** Descarta lo recuperado y vuelve a lo guardado (o a la pantalla en blanco). */
+  protected async descartarBorrador(): Promise<void> {
+    this.borradores.quitar(this.clave());
+    this.recuperado.set(null);
+    this.cambios = false;
+    const id = this.id();
+    if (id) {
+      await this.cargar(id);
+      return;
+    }
+    this.cliente.set(null);
+    this.lineas.clear();
+    this.cabecera.reset();
+    this.cabecera.markAsPristine();
+    await this.cargarAlmacenes();
+  }
+
+  protected quitarLinea(i: number): void {
+    this.lineas.removeAt(i);
+    this.cambios = true;
+  }
+
+  /** Ya quedó grabado: no hay nada que retomar. */
+  private olvidarBorrador(): void {
+    this.borradores.quitar(this.clave());
+    this.recuperado.set(null);
+    this.cambios = false;
+    this.cabecera.markAsPristine();
+    this.lineas.markAsPristine();
   }
 
   private nuevaLinea(d: {
@@ -209,6 +321,7 @@ export class PedidoDetalle implements OnInit {
       } else {
         this.mostrar(await firstValueFrom(this.api.pedido(id)));
       }
+      if (this.recuperado() === null) this.recuperar();
     } catch (e) {
       this.error.set(aProblema(e));
     }
@@ -264,6 +377,9 @@ export class PedidoDetalle implements OnInit {
       this.cabecera.disable();
       this.lineas.disable();
     }
+    this.cambios = false;
+    this.cabecera.markAsPristine();
+    this.lineas.markAsPristine();
   }
 
   protected elegirCliente(s: SocioListado): void {
@@ -276,30 +392,76 @@ export class PedidoDetalle implements OnInit {
     if (this.cliente()?.tipoDocumento === '6') {
       this.cabecera.controls.tipoComprobante.setValue('FACTURA');
     }
+    this.cambios = true;
     void this.buscar();
   }
 
   protected clientesVarios(): void {
+    this.cambios = true;
     this.cliente.set(null);
     this.cabecera.controls.tipoComprobante.setValue('BOLETA');
     void this.buscar();
   }
 
+  /** Enter: busca, o si ya se ven los resultados de este texto, agrega el resaltado. */
   protected alBuscar(evento: Event): void {
     evento.preventDefault();
+    if (
+      this.abierto() &&
+      this.busqueda.value === this.ultimaBusqueda &&
+      this.sugerencias().length > 0
+    ) {
+      this.agregarResaltado();
+      return;
+    }
     void this.buscar();
+  }
+
+  protected teclas(evento: KeyboardEvent): void {
+    const total = this.sugerencias().length;
+    if (evento.key === 'ArrowDown' && total) {
+      evento.preventDefault();
+      this.activo.update((k) => Math.min(total - 1, k + 1));
+    } else if (evento.key === 'ArrowUp' && total) {
+      evento.preventDefault();
+      this.activo.update((k) => Math.max(0, k - 1));
+    } else if (evento.key === 'Escape' && this.abierto()) {
+      evento.preventDefault();
+      this.abierto.set(false);
+    }
+  }
+
+  /** La primera unidad con precio del resultado resaltado (o de su primer equivalente). */
+  private agregarResaltado(): void {
+    const a = this.sugerencias()[this.activo()];
+    if (!a) return;
+    const conPrecio = (x: ArticuloVenta) => x.unidades.find((u) => u.precio !== null);
+    const u = conPrecio(a);
+    if (u) {
+      this.agregar(a, u);
+      return;
+    }
+    for (const e of a.alternativas) {
+      const ue = conPrecio(e);
+      if (ue) {
+        this.agregar(e, ue);
+        return;
+      }
+    }
   }
 
   protected async buscar(): Promise<void> {
     const almacen = this.cabecera.controls.almacenId.value;
     if (!almacen) return;
+    const texto = this.busqueda.value;
     try {
       this.error.set(null);
       this.resultado.set(
-        await firstValueFrom(
-          this.api.mostrador(almacen, this.cliente()?.id ?? null, this.busqueda.value),
-        ),
+        await firstValueFrom(this.api.mostrador(almacen, this.cliente()?.id ?? null, texto)),
       );
+      this.ultimaBusqueda = texto;
+      this.activo.set(0);
+      this.abierto.set(texto.trim().length > 0);
     } catch (e) {
       this.error.set(aProblema(e));
     }
@@ -310,6 +472,8 @@ export class PedidoDetalle implements OnInit {
       (l) =>
         l.controls.articuloId.value === a.articuloId && l.controls.unidad.value === unidad.unidad,
     );
+    this.cambios = true;
+    this.listoParaOtro();
     if (existente) {
       existente.controls.cantidad.setValue(Number(existente.controls.cantidad.value ?? 0) + 1);
       return;
@@ -325,6 +489,14 @@ export class PedidoDetalle implements OnInit {
         disponible: a.disponible,
       }),
     );
+  }
+
+  /** Tras agregar: la fila de búsqueda queda vacía y con el foco, debajo de la nueva línea. */
+  private listoParaOtro(): void {
+    this.busqueda.setValue('', { emitEvent: false });
+    this.ultimaBusqueda = null;
+    this.abierto.set(false);
+    this.campoBusqueda()?.nativeElement.focus();
   }
 
   /** Unidades base que pide la línea frente a lo disponible (para avisar antes de enviar). */
@@ -390,6 +562,7 @@ export class PedidoDetalle implements OnInit {
       let p = id
         ? await firstValueFrom(this.api.actualizar(id, datos))
         : await firstValueFrom(this.api.crear(datos));
+      this.olvidarBorrador();
       if (enviar) {
         p = await firstValueFrom(this.api.enviar(p.id));
         this.avisos.exito(`Pedido ${p.numero} enviado a caja.`);
@@ -413,6 +586,7 @@ export class PedidoDetalle implements OnInit {
       const c = id
         ? await firstValueFrom(this.api.actualizarCotizacion(id, datos))
         : await firstValueFrom(this.api.crearCotizacion(datos));
+      this.olvidarBorrador();
       this.avisos.exito(`Cotización ${c.numero} guardada: vale hasta el ${c.validaHasta}.`);
       this.mostrarCotizacion(c);
       if (!this.id()) await this.router.navigate(['/ventas/cotizacion', c.id]);
@@ -431,6 +605,7 @@ export class PedidoDetalle implements OnInit {
     try {
       this.error.set(null);
       const p = await firstValueFrom(this.api.convertirCotizacion(c.id));
+      this.olvidarBorrador();
       this.avisos.exito(`Pedido ${p.numero} generado desde la cotización ${c.numero}.`);
       await this.router.navigate(['/ventas/pedido', p.id]);
     } catch (e) {

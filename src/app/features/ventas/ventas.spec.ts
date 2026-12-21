@@ -28,7 +28,8 @@ import {
 } from './calculo-venta';
 import { CotizacionesLista } from './cotizaciones-lista';
 import { ListasPrecios } from './listas-precios';
-import { PedidoDetalle } from './pedido-detalle';
+import { BorradoresService } from '../../core/ui/borradores.service';
+import { PedidoDetalle, claveBorrador } from './pedido-detalle';
 import { PedidosLista } from './pedidos-lista';
 import { Ventas } from './ventas';
 import { VentasApi } from './ventas.api';
@@ -493,9 +494,33 @@ describe('Ventas · pedidos', () => {
     expect(html.textContent).toContain('Equivalentes disponibles');
     expect(html.textContent).toContain('servicio');
     boton('+ NIU · S/ 16.60')?.click();
-    boton('+ NIU · S/ 16.60')?.click();
+    await estable();
+    // Agregado: la fila de búsqueda queda vacía, con el foco y debajo de la nueva línea.
+    const campo = html.querySelector('#pv-buscar') as HTMLInputElement;
+    expect(campo.value).toBe('');
+    expect(document.activeElement).toBe(campo);
+    expect(html.querySelector('#pv-sugerencias')).toBeNull();
+    const filas = [...html.querySelectorAll('tbody tr')];
+    expect(filas.indexOf(campo.closest('tr') as HTMLTableRowElement)).toBe(1);
+    // Con el teclado: Enter busca, Enter de nuevo agrega el resaltado (suma a la misma línea).
+    escribir('#pv-buscar', 'filtro');
+    const form = campo.closest('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit'));
+    await estable();
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    form.dispatchEvent(new Event('submit'));
     await estable();
     expect(html.querySelector<HTMLInputElement>('#pv-cant-0')?.value).toBe('2');
+    expect(html.querySelector('#pv-cant-1')).toBeNull();
+    api.mostrador.mockReturnValueOnce(of({ ...MOSTRADOR, articulos: [] }));
+    escribir('#pv-buscar', 'nada');
+    form.dispatchEvent(new Event('submit'));
+    await estable();
+    expect(html.textContent).toContain('Sin resultados para «nada»');
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await estable();
+    expect(html.querySelector('#pv-sugerencias')).toBeNull();
     expect(html.textContent).toContain('Sin stock suficiente');
     expect(html.textContent).toContain('33.20');
     escribir('#pv-desc-0', '10');
@@ -521,6 +546,24 @@ describe('Ventas · pedidos', () => {
     });
     expect(api.enviar).toHaveBeenCalledWith('p1');
     expect(navegar).toHaveBeenCalledWith(['/ventas/pedido', 'p1']);
+  });
+
+  it('sin almacén elegido, la fila de búsqueda pide elegirlo y no busca', async () => {
+    const api = configurar();
+    const { html, escribir, estable } = await crear(PedidoDetalle);
+    escribir('#pv-almacen', '');
+    await estable();
+    expect(html.textContent).toContain('Elija primero el almacén');
+    api.mostrador.mockClear();
+    escribir('#pv-buscar', 'filtro');
+    html.querySelector('#pv-buscar')?.closest('form')?.dispatchEvent(new Event('submit'));
+    await estable();
+    expect(api.mostrador).not.toHaveBeenCalled();
+    escribir('#pv-almacen', 'al1');
+    await estable();
+    expect(html.textContent).not.toContain('Elija primero el almacén');
+    expect(api.mostrador).toHaveBeenCalledWith('al1', null, 'filtro');
+    expect(html.querySelector('#pv-sugerencias')).not.toBeNull();
   });
 
   it('elige un cliente con RUC y propone factura', async () => {
@@ -629,6 +672,67 @@ describe('Ventas · cotizaciones', () => {
       lineas: [{ articuloId: 'a1', unidad: 'NIU', cantidad: 1, descuento: 0 }],
     });
     expect(navegar).toHaveBeenCalledWith(['/ventas/cotizacion', 'ct1']);
+  });
+
+  it('si se va a otra pantalla sin guardar, la cotización queda en borrador un rato', async () => {
+    const api = configurar();
+    const primera = await crear(PedidoDetalle, { modo: 'cotizacion' });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    primera.escribir('#pv-buscar', 'filtro');
+    primera.html.querySelector('#pv-buscar')?.closest('form')?.dispatchEvent(new Event('submit'));
+    await primera.estable();
+    primera.boton('+ NIU · S/ 16.60')?.click();
+    await primera.estable();
+    primera.escribir('#pv-cant-0', '2');
+    primera.escribir('#pv-condiciones', 'Contado');
+    await primera.estable();
+    // Se va a Artículos a consultar algo: la pantalla se destruye.
+    primera.fixture.destroy();
+
+    const tabs = await crear(Ventas);
+    expect(tabs.html.textContent).toContain('Continuar cotización');
+
+    const vuelta = await crear(PedidoDetalle, { modo: 'cotizacion' });
+    expect(vuelta.html.textContent).toContain('Se recuperó la cotización');
+    expect(vuelta.html.querySelector<HTMLInputElement>('#pv-cant-0')?.value).toBe('2');
+    expect(vuelta.html.querySelector<HTMLTextAreaElement>('#pv-condiciones')?.value).toBe(
+      'Contado',
+    );
+    vuelta.boton('Guardar cotización')?.click();
+    await vuelta.estable();
+    expect(api.crearCotizacion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        condiciones: 'Contado',
+        lineas: [{ articuloId: 'a1', unidad: 'NIU', cantidad: 2, descuento: 0 }],
+      }),
+    );
+    // Guardada: ya no hay nada que retomar.
+    vuelta.fixture.destroy();
+    const limpia = await crear(PedidoDetalle, { modo: 'cotizacion' });
+    expect(limpia.html.textContent).not.toContain('Se recuperó');
+    expect(limpia.html.querySelector('#pv-cant-0')).toBeNull();
+  });
+
+  it('descarta el borrador recuperado y no guarda si no se tocó nada', async () => {
+    configurar();
+    const intacta = await crear(PedidoDetalle, { id: 'ct1', modo: 'cotizacion' });
+    intacta.fixture.destroy();
+    expect(TestBed.inject(BorradoresService).existe(claveBorrador('cotizacion', 'ct1'))).toBe(
+      false,
+    );
+
+    const editada = await crear(PedidoDetalle, { id: 'ct1', modo: 'cotizacion' });
+    editada.boton('Quitar')?.click();
+    await editada.estable();
+    editada.fixture.destroy();
+
+    const vuelta = await crear(PedidoDetalle, { id: 'ct1', modo: 'cotizacion' });
+    expect(vuelta.html.textContent).toContain('Se recuperó la cotización');
+    expect(vuelta.html.querySelector('#pv-cant-0')).toBeNull();
+    vuelta.boton('Descartar')?.click();
+    await vuelta.estable();
+    expect(vuelta.html.textContent).not.toContain('Se recuperó');
+    expect(vuelta.html.querySelector('#pv-cant-0')).not.toBeNull();
   });
 
   it('abre una vigente, la descarga, la convierte en pedido o la anula', async () => {
